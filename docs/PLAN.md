@@ -46,6 +46,18 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | 17 | English is the primary language. Answers and refusals are in German only when the question is in German or the user explicitly asks for German. | Not stated. |
 | 18 | Audio import and video import are added to the later milestones. The first milestone does not change. | Not stated. |
 
+### Made by the project owner on 2026-12-24
+
+| # | Decision | Reason |
+|---|---|---|
+| 19 | The branch for step 1 is `step-1-project-setup`. | Not stated. |
+| 20 | The project uses Python 3.13, managed with uv. | Not stated. |
+| 21 | The code lives in `src/zambeel/`. | Not stated. |
+| 22 | The command line uses argparse, which is part of Python's standard library. | Not stated. |
+| 23 | The first version number is 0.1.0. | Not stated. |
+| 24 | These are added to the later milestones in section 5: the inbox folder, document assistance (tasks, reminders and next steps), adding files in the chat, internet search with permission, testing a local model for coding, a swappable language model that also works without a graphics card, a local or online setup, mobile, and more languages. The first milestone does not change. | Not stated. |
+| 25 | The later desktop app follows the design in section 6. | Not stated. |
+
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
 | Decision | Reason given there |
@@ -70,6 +82,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Reason:** every later step needs a project that installs the same way on every machine.
 - **Main idea:** reproducible environments. A lock file pins the exact version of every dependency.
 - **Check:** in a fresh clone, `uv sync` and then `uv run zambeel --version` print the version.
+- **Note:** decisions 19 to 23 set the branch name, Python version, code folder, command-line library and version number.
 
 ### Step 2: Automated tests
 
@@ -197,14 +210,41 @@ Two choices are scheduled inside steps: the parser (step 5) and the embedding mo
 
 The order is not decided.
 
-- **Labelled general knowledge:** add background from the model, clearly separated from cited facts.
+- **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
+- **Internet search:** search the internet only with the user's permission.
 - **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision.
 - **OCR (Optical Character Recognition):** read scanned documents.
-- **Classification:** detect document types and organise folders automatically.
+- **Classification and inbox folder:** detect document types and organise folders automatically. The user drops files into an inbox folder, and Zambeel sorts them. The details it saves depend on the document and are not a fixed list. Two examples:
+  - **A receipt:** details such as shop, product and price.
+  - **A reminder to submit a tax return:** details such as tax numbers, tax IDs (identification numbers), the reason and the deadline.
+- **Document assistance:** the language model does the necessary work for each document, as far as possible. It collects what it can, creates relevant tasks and deadline reminders, and tells the user what to do next, what is missing and what the consequences are. The rule in section 4 of `docs/CONTEXT.md` still applies: facts from the document are cited, and general knowledge is labelled.
+- **Adding files in the chat:** paste or upload a file directly in the chat.
+- **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 17 (answer language) does not change.
+- **Swappable language model:** keep the language model behind a swappable interface, like storage, and make the model a setting. Zambeel must also work without a graphics card, using a smaller model. Step 11 already plans the interface, and decision 6 already puts the model name in configuration. What remains is the setting for users, and choosing and testing a smaller model.
 - **Model profiles:** switch between the standard and uncensored models.
-- **Desktop app:** Tauri 2 with Svelte and TypeScript.
+- **Desktop app:** Tauri 2 with Svelte and TypeScript. Section 6 describes its design.
+- **Local or online setup:** Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
+- **Mobile:** first, the phone connects to Zambeel wherever its server runs, either on the user's own computer or online. Later, a small model runs on the phone itself for offline use.
 - **Images:** recognise objects and scenes, and organise albums.
 - **Audio import:** import existing audio files as a source of knowledge, separate from speaking to Zambeel (see Voice).
 - **Video import:** import existing video files as a source of knowledge.
 - **Voice:** voice notes and spoken corrections.
 - **Event-based knowledge:** facts and events that outlive their source files.
+- **Local model for coding:** test a local model for coding, once the project is further along.
+
+---
+
+## 6. UI design for the later desktop app
+
+This describes the Tauri 2 desktop app from section 5. It is not part of the first milestone. The project owner decided it on 2026-12-24 (decision 25).
+
+- **Main screen:** chat first. The chat fills the window. Documents and settings sit in a sidebar.
+- **Style:** warm and friendly, with soft colours and rounded shapes. It should feel more like a personal assistant.
+- **Theme:** light or dark follows the system, with a manual switch.
+- **UI languages:** German and English for now, with the possibility to add other languages later. This is separate from the answer language, which decision 17 sets.
+
+Features besides the chat:
+
+- **Source viewer:** click a citation to open the document at the quoted passage.
+- **Library and Inbox:** browse the sorted files, and correct any detail that Zambeel saved. The details depend on the document, as section 5 describes. Shop, product and price on a receipt are only examples.
+- **Settings:** choose the model, and control the internet permission.
