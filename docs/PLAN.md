@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** step 1 is done. The next step is step 2.
+**Current status:** steps 1 and 2 are done. The next step is step 3.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -86,7 +86,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 2: Automated tests
 
-- **Status:** not started
+- **Status:** done on 2026-12-24. Evidence: `uv run pytest` passed, failed when the version output was broken on purpose, and passed again after the break was undone, as reported by the project owner.
 - **Goal:** pytest (proposal) is set up, with a first test for the version command.
 - **Reason:** tests are the evidence that marks later steps as done.
 - **Main idea:** an automated test states expected behaviour and fails when it breaks.
