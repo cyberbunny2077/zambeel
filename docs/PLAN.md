@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 and 2 are done. The next step is step 3.
+**Current status:** steps 1 to 3 are done. The next step is step 4.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -94,7 +94,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 3: GitHub Actions
 
-- **Status:** not started
+- **Status:** done on 2026-12-25. Evidence: the step 3 pull request showed passing runs on Linux and Windows, without Ollama, as reported by the project owner.
 - **Goal:** the tests run on every pull request, on Linux and Windows.
 - **Reason:** these are the first two platforms, and problems on one should show up early.
 - **Main idea:** continuous integration. A clean machine checks every change.
