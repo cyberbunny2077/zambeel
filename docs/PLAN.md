@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** nothing is built yet. The next step is step 1.
+**Current status:** step 1 is done. The next step is step 2.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -77,7 +77,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 1: Project setup
 
-- **Status:** not started
+- **Status:** done on 2026-12-24. Evidence: in a fresh clone, `uv sync` and then `uv run zambeel --version` printed `zambeel 0.1.0`, as reported by the project owner.
 - **Goal:** a Python package managed by uv, with a `zambeel` command that prints its version, a `.gitignore`, and the `docs/` folder committed.
 - **Reason:** every later step needs a project that installs the same way on every machine.
 - **Main idea:** reproducible environments. A lock file pins the exact version of every dependency.

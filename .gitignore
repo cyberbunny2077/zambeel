@@ -1,2 +1,7 @@
 # Private thesis notes: kept on this machine only
 docs/THESIS.md
+
+# Python: generated files, recreated by uv and Python
+.venv/
+__pycache__/
+dist/
