@@ -17,7 +17,7 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 - **6 answerable questions:** at least 5 get the correct answer with the right citation.
 - **4 unanswerable questions:** all 4 are refused, which means "I don't know" in English, or its German equivalent when decision 17 calls for German.
 
-**Not in this milestone:** labelled general knowledge, real documents, and everything in section 5.
+**Not in this milestone:** labelled general knowledge, real documents, and everything in sections 5 and 6.
 
 ---
 
@@ -197,7 +197,16 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ## 4. Open questions
 
-None. Both earlier questions were closed on 2026-12-22:
+None of these blocks step 1 or the first milestone. The project owner will answer them later.
+
+1. If an original file is deleted, should the source viewer show the stored passage instead?
+2. Where should tasks and reminders appear in the app?
+3. Who would run the online server: each user, or a service the project owner provides?
+4. After going online, do the local and online copies stay in sync, or does the online one take over?
+5. Is internet permission asked for each search, or set once in Settings?
+6. Decision 17 allows answers only in English or German. Once more languages are supported, should a question in another language, such as French, be answered in that language?
+
+Two earlier questions were closed on 2026-12-22:
 
 - **Language of answers and refusals:** closed by decision 17, which refines decision 12.
 - **Real documents before encryption:** closed by decision 13.
@@ -219,11 +228,11 @@ The order is not decided.
   - **A reminder to submit a tax return:** details such as tax numbers, tax IDs (identification numbers), the reason and the deadline.
 - **Document assistance:** the language model does the necessary work for each document, as far as possible. It collects what it can, creates relevant tasks and deadline reminders, and tells the user what to do next, what is missing and what the consequences are. The rule in section 4 of `docs/CONTEXT.md` still applies: facts from the document are cited, and general knowledge is labelled.
 - **Adding files in the chat:** paste or upload a file directly in the chat.
-- **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 17 (answer language) does not change.
+- **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 17 (answer language) applies for now. Whether it changes later is an open question in section 4.
 - **Swappable language model:** keep the language model behind a swappable interface, like storage, and make the model a setting. Zambeel must also work without a graphics card, using a smaller model. Step 11 already plans the interface, and decision 6 already puts the model name in configuration. What remains is the setting for users, and choosing and testing a smaller model.
 - **Model profiles:** switch between the standard and uncensored models.
 - **Desktop app:** Tauri 2 with Svelte and TypeScript. Section 6 describes its design.
-- **Local or online setup:** Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
+- **Local or online setup:** local is the default, and Zambeel goes online only with the user's explicit permission (`docs/CONTEXT.md`, sections 6 and 13). Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
 - **Mobile:** first, the phone connects to Zambeel wherever its server runs, either on the user's own computer or online. Later, a small model runs on the phone itself for offline use.
 - **Images:** recognise objects and scenes, and organise albums.
 - **Audio import:** import existing audio files as a source of knowledge, separate from speaking to Zambeel (see Voice).
