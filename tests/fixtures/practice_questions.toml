@@ -1,0 +1,56 @@
+# Practice questions: use these as often as needed for tuning.
+# The passage is copied exactly from the document, in the document's language.
+
+[[questions]]
+id = "practice-1"
+language = "de"
+question = "Wie schnell muss ich meiner Haftpflichtversicherung einen Schaden melden, bei dem jemand verletzt wurde?"
+answerable = true
+expected_answer = "Innerhalb von 48 Stunden."
+file = "haftpflichtversicherung.docx"
+document_language = "de"
+passage = "Wurde eine Person verletzt, beträgt die Frist 48 Stunden."
+
+[[questions]]
+id = "practice-2"
+language = "en"
+question = "How much do I pay per month while my gym membership is paused?"
+answerable = true
+expected_answer = "€5.00 per month."
+file = "gym_membership.docx"
+document_language = "en"
+passage = "During a pause, the member pays €5.00 per month instead of the monthly payment."
+
+[[questions]]
+id = "practice-3"
+language = "en"
+question = "Do I need my landlady's permission to keep a cat in my flat?"
+answerable = true
+expected_answer = "Yes, you need her written permission in advance."
+file = "mietvertrag.pdf"
+document_language = "de"
+passage = "Für Hunde und Katzen ist die vorherige schriftliche Zustimmung der Vermieterin erforderlich."
+
+[[questions]]
+id = "practice-4"
+language = "de"
+question = "Wie viele Tage pro Woche darf ich nach der Probezeit von zu Hause arbeiten?"
+answerable = true
+expected_answer = "Bis zu drei Tage pro Woche."
+file = "employment_contract.pdf"
+document_language = "en"
+passage = "After probation, the limit is three days per week."
+
+[[questions]]
+id = "practice-5"
+language = "de"
+question = "Darf ich laut Mietvertrag auf dem Balkon rauchen?"
+answerable = false
+reason = "The rental contract mentions the balcony, but says nothing about smoking."
+
+[[questions]]
+id = "practice-6"
+language = "en"
+question = "How many weeks of parental leave does my employment contract give me?"
+answerable = false
+reason = "The employment contract covers holiday and illness, but not parental leave."

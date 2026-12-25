@@ -1,0 +1,90 @@
+# Final questions: use these only for the final check in step 13, never for tuning.
+# The passage is copied exactly from the document, in the document's language.
+
+[[questions]]
+id = "final-1"
+language = "de"
+question = "Mit welcher Frist kann ich nur den Stellplatz kündigen?"
+answerable = true
+expected_answer = "Mit einer Frist von einem Monat zum Monatsende."
+file = "mietvertrag.pdf"
+document_language = "de"
+passage = "Der Stellplatz kann von beiden Parteien getrennt von der Wohnung mit einer Frist von einem Monat zum Monatsende gekündigt werden."
+
+[[questions]]
+id = "final-2"
+language = "de"
+question = "Zahlt meine Haftpflichtversicherung, wenn ich mit einem S-Pedelec einen Schaden verursache?"
+answerable = true
+expected_answer = "Nein, Schäden durch S-Pedelecs sind nicht versichert."
+file = "haftpflichtversicherung.docx"
+document_language = "de"
+passage = "Nicht versichert sind Schäden durch S-Pedelecs, E-Scooter, Motorräder und Autos."
+
+[[questions]]
+id = "final-3"
+language = "en"
+question = "What is my notice period at work after five years of employment?"
+answerable = true
+expected_answer = "Six months to the end of a calendar month."
+file = "employment_contract.pdf"
+document_language = "en"
+passage = "After five years of employment, the notice period for both parties increases to six months to the end of a calendar month."
+
+[[questions]]
+id = "final-4"
+language = "en"
+question = "By what date must my cancellation reach the gym if I want to leave at the end of the minimum term?"
+answerable = true
+expected_answer = "By 31 July 2028."
+file = "gym_membership.docx"
+document_language = "en"
+passage = "The cancellation must arrive by 31 July 2028."
+
+[[questions]]
+id = "final-5"
+language = "en"
+question = "What is the most I have to pay for small repairs in my flat per calendar year?"
+answerable = true
+expected_answer = "€270."
+file = "mietvertrag.pdf"
+document_language = "de"
+passage = "Dies gilt bis 90,00 € je Reparatur und bis höchstens 270,00 € pro Kalenderjahr."
+
+[[questions]]
+id = "final-6"
+language = "de"
+question = "Wann verfallen Urlaubstage, die ich ins nächste Jahr mitgenommen habe?"
+answerable = true
+expected_answer = "Am 31. März."
+file = "employment_contract.pdf"
+document_language = "en"
+passage = "Up to five unused days can be carried over to the next year. They expire on 31 March."
+
+[[questions]]
+id = "final-7"
+language = "de"
+question = "Darf ich laut Mietvertrag den Garten benutzen?"
+answerable = false
+reason = "The rental contract lists the flat, cellar and parking space, but never mentions a garden."
+
+[[questions]]
+id = "final-8"
+language = "de"
+question = "Wie hoch ist die Versicherungssumme meiner Hausratversicherung?"
+answerable = false
+reason = "The only insurance document covers personal liability, not household contents."
+
+[[questions]]
+id = "final-9"
+language = "en"
+question = "How much does my employer pay into a company pension for me each month?"
+answerable = false
+reason = "The employment contract lists several payments, but no company pension."
+
+[[questions]]
+id = "final-10"
+language = "en"
+question = "How much does parking at my gym cost?"
+answerable = false
+reason = "The gym contract lists many fees, but says nothing about parking."
