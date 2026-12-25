@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 3 are done. The next step is step 4.
+**Current status:** steps 1 to 4 are done. The next step is step 5.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -58,6 +58,12 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | 24 | These are added to the later milestones in section 5: the inbox folder, document assistance (tasks, reminders and next steps), adding files in the chat, internet search with permission, testing a local model for coding, a swappable language model that also works without a graphics card, a local or online setup, mobile, and more languages. The first milestone does not change. | Not stated. |
 | 25 | The later desktop app follows the design in section 6. | Not stated. |
 
+### Made by the project owner on 2026-12-25
+
+| # | Decision | Reason |
+|---|---|---|
+| 26 | The test data of step 4 is checked once, without a committed test. | Not stated. |
+
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
 | Decision | Reason given there |
@@ -102,11 +108,11 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 4: Test documents and questions
 
-- **Status:** not started
+- **Status:** done on 2026-12-25. Evidence: a one-time scripted check by Claude, not a committed test, confirmed that all four documents exist, the splits are 4 and 2 (practice) and 6 and 4 (final), every group has both languages, cross-language questions exist in both directions in each file, every answerable question has its expected fields, no question is in both files, and every expected passage appears exactly once in its document's HTML source. Each document has 3 pages when rendered with LibreOffice.
 - **Goal:** the four invented documents, plus two separate question files: 6 practice questions (4 answerable, 2 unanswerable), and 10 final questions (6 answerable, 4 unanswerable). Each document has at least 3 pages with similar-looking dates, amounts and clauses. Every question group covers both German and English, and some answerable questions are in a different language from the document that answers them, in both directions. Each answerable question records its expected answer, filename and exact passage, with the passage in the document's original language.
 - **Reason:** similar-looking details make search and answering prove themselves. Writing the answers before the system exists keeps the check honest.
 - **Main idea:** ground truth, with separate practice and final sets. A system tuned on its final questions proves nothing.
-- **Check:** a test confirms that all four files exist, the practice split is 4 and 2, the final split is 6 and 4, every group has both languages, cross-language questions exist in both directions, every answerable question has its expected fields, and no question is in both files. The project owner confirms the page counts, and that no document answers the unanswerable questions.
+- **Check:** a one-time check is enough, without a committed test, by decision of the project owner on 2026-12-25. It confirms that all four files exist, the practice split is 4 and 2, the final split is 6 and 4, every group has both languages, cross-language questions exist in both directions, every answerable question has its expected fields, and no question is in both files. The project owner confirms the page counts, and that no document answers the unanswerable questions.
 - **Proposal:** the groups are answerable and unanswerable questions, in each file. Each file has at least one answerable cross-language question in each direction.
 
 ### Step 5: Choose a parser, then read PDF and DOCX files
