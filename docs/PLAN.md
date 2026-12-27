@@ -63,6 +63,8 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | # | Decision | Reason |
 |---|---|---|
 | 26 | The test data of step 4 is checked once, without a committed test. | Not stated. |
+| 27 | PDF files are read with pypdfium2 and DOCX files with python-docx, not Docling. | Not stated. Context: in the step 5 comparison, only these two reproduced the text of all four test documents exactly and in order. |
+| 28 | Zambeel should later read all the most common document formats, not only PDF and DOCX, and not only PowerPoint, Excel and EPUB (Electronic Publication, an e-book format). The first milestone does not change: step 5 stays PDF and DOCX only. | Not stated. |
 
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
@@ -117,11 +119,23 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 5: Choose a parser, then read PDF and DOCX files
 
-- **Status:** not started
+- **Status:** in progress. The comparison is done and the parser is chosen (decision 27). Reading documents is not built yet.
 - **Goal:** first compare Docling with pypdfium2 plus python-docx on the four test documents. After the project owner chooses, turn either format into one document object holding the filename, full text, pages (PDF only) and section headings where available.
 - **Reason:** citations are only as good as the positions recorded here.
 - **Main idea:** a common data model. Later code does not care which format a file had, or which parser read it.
 - **Check, comparison:** a table shows extraction quality, install size including any downloaded models, and offline use on Linux and Windows. The project owner's choice is recorded in section 2 before the rest of the step is built.
+- **Result, comparison:** two independent checks, by Claude and the tester agent, on Linux, with Docling 2.159.2 without OCR, pypdfium2 5.16.0 and python-docx 1.2.0.
+
+  | | Docling | pypdfium2 plus python-docx |
+  |---|---|---|
+  | PDF text and order | Misplaced tables in both PDFs, one missed heading, and mixed or split clauses | Identical to the source |
+  | DOCX text and order | Correct | Correct |
+  | PDF headings | 29 of 30 | 30 of 30 with a font-size rule |
+  | PDF tables | Keeps columns | One line per row, columns lost |
+  | DOCX tables | Keeps rows and columns | Keeps rows and columns |
+  | Installed size | About 1.6 GB plus 669 MB of downloaded models (506 MB are enough) | About 25 MB together |
+  | Offline | Works on Linux. Windows packages are available, but not run on Windows. | Works on Linux. Windows packages are available, but not run on Windows. |
+
 - **Check, reading:** tests find every expected passage from step 4 in the extracted text, with the right page for PDFs.
 - **Proposal:** judge extraction quality by reading order, whether the practice passages come out intact, page numbers, headings and tables.
 - **Proposal:** measure character offsets in the extracted text that Zambeel stores, not in the original file.
@@ -217,7 +231,7 @@ Two earlier questions were closed on 2026-12-22:
 - **Language of answers and refusals:** closed by decision 17, which refines decision 12.
 - **Real documents before encryption:** closed by decision 13.
 
-Two choices are scheduled inside steps: the parser (step 5) and the embedding model (step 10).
+One choice is scheduled inside a step: the embedding model (step 10).
 
 ---
 
@@ -228,6 +242,10 @@ The order is not decided.
 - **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
 - **Internet search:** search the internet only with the user's permission.
 - **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision.
+- **More file formats:** read all the most common document formats (decision 28). The project owner named EPUB (e-books), Excel and PowerPoint as examples. The exact list of formats is not decided. Scans and images stay under the OCR and Images entries in this section.
+  - **(proposal)** Candidate further formats: plain text, Markdown, HTML (HyperText Markup Language), CSV (Comma-Separated Values), RTF (Rich Text Format), OpenDocument files (ODT for text, ODS for spreadsheets, ODP for presentations), emails (EML, the email message file format), and the older Microsoft Office formats DOC (Word), XLS (Excel) and PPT (PowerPoint).
+  - **(proposal)** Each format gets its own reader that produces the same document object as step 5, with its own test files.
+  - **(proposal)** The document object will need places other than pages and headings, such as slide numbers, or sheet names and rows. Spreadsheet rows must keep their column titles.
 - **OCR (Optical Character Recognition):** read scanned documents.
 - **Classification and inbox folder:** detect document types and organise folders automatically. The user drops files into an inbox folder, and Zambeel sorts them. The details it saves depend on the document and are not a fixed list. Two examples:
   - **A receipt:** details such as shop, product and price.
