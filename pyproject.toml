@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "A personal portable knowledge wallet"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "pypdfium2>=5.16.1",
+    "python-docx>=1.2.0",
+]
 
 [project.scripts]
 zambeel = "zambeel.cli:main"

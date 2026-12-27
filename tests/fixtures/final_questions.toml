@@ -9,6 +9,8 @@ answerable = true
 expected_answer = "Mit einer Frist von einem Monat zum Monatsende."
 file = "mietvertrag.pdf"
 document_language = "de"
+page = 2
+heading = "§ 7 Kündigung"
 passage = "Der Stellplatz kann von beiden Parteien getrennt von der Wohnung mit einer Frist von einem Monat zum Monatsende gekündigt werden."
 
 [[questions]]
@@ -19,6 +21,7 @@ answerable = true
 expected_answer = "Nein, Schäden durch S-Pedelecs sind nicht versichert."
 file = "haftpflichtversicherung.docx"
 document_language = "de"
+heading = "6 Fahrräder, Fahrzeuge und Drohnen"
 passage = "Nicht versichert sind Schäden durch S-Pedelecs, E-Scooter, Motorräder und Autos."
 
 [[questions]]
@@ -29,6 +32,8 @@ answerable = true
 expected_answer = "Six months to the end of a calendar month."
 file = "employment_contract.pdf"
 document_language = "en"
+page = 2
+heading = "12 Termination"
 passage = "After five years of employment, the notice period for both parties increases to six months to the end of a calendar month."
 
 [[questions]]
@@ -39,6 +44,7 @@ answerable = true
 expected_answer = "By 31 July 2028."
 file = "gym_membership.docx"
 document_language = "en"
+heading = "10 Cancellation"
 passage = "The cancellation must arrive by 31 July 2028."
 
 [[questions]]
@@ -49,6 +55,8 @@ answerable = true
 expected_answer = "€270."
 file = "mietvertrag.pdf"
 document_language = "de"
+page = 2
+heading = "§ 9 Reparaturen und Schäden"
 passage = "Dies gilt bis 90,00 € je Reparatur und bis höchstens 270,00 € pro Kalenderjahr."
 
 [[questions]]
@@ -59,6 +67,8 @@ answerable = true
 expected_answer = "Am 31. März."
 file = "employment_contract.pdf"
 document_language = "en"
+page = 2
+heading = "6 Holiday"
 passage = "Up to five unused days can be carried over to the next year. They expire on 31 March."
 
 [[questions]]

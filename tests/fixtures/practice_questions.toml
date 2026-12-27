@@ -9,6 +9,7 @@ answerable = true
 expected_answer = "Innerhalb von 48 Stunden."
 file = "haftpflichtversicherung.docx"
 document_language = "de"
+heading = "10 Verhalten im Schadenfall"
 passage = "Wurde eine Person verletzt, beträgt die Frist 48 Stunden."
 
 [[questions]]
@@ -19,6 +20,7 @@ answerable = true
 expected_answer = "€5.00 per month."
 file = "gym_membership.docx"
 document_language = "en"
+heading = "9 Pausing the Membership"
 passage = "During a pause, the member pays €5.00 per month instead of the monthly payment."
 
 [[questions]]
@@ -29,6 +31,8 @@ answerable = true
 expected_answer = "Yes, you need her written permission in advance."
 file = "mietvertrag.pdf"
 document_language = "de"
+page = 2
+heading = "§ 8 Tierhaltung"
 passage = "Für Hunde und Katzen ist die vorherige schriftliche Zustimmung der Vermieterin erforderlich."
 
 [[questions]]
@@ -39,6 +43,8 @@ answerable = true
 expected_answer = "Bis zu drei Tage pro Woche."
 file = "employment_contract.pdf"
 document_language = "en"
+page = 1
+heading = "5 Remote Work"
 passage = "After probation, the limit is three days per week."
 
 [[questions]]
