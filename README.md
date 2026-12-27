@@ -1,21 +1,29 @@
 # Zambeel
 
-**A personal portable knowledge wallet.** Zambeel is an offline-first assistant that answers questions about your own documents and shows the exact passage behind each answer.
+**An AI-first single source of truth for your life.**
 
 > 🚧 **Work in progress.** Zambeel is under active development. This page describes what it is designed to do.
 
+Zambeel is designed to learn from everything that holds a piece of your life: your documents, from contracts and insurance policies to receipts and notes, your photos, videos and voice recordings, and connected sources such as your email. It understands all of it, links it together, and keeps track of what changes.
+
+Ask for what you need, when you need it: the notice period in your contract, the photo of your parking spot, the moment in a video when someone says the address. You get exactly that, always with its source.
+
+Everything it learns is processed and stored on your own computer, and it keeps working offline.
+
+The name comes from the bottomless magical bag of Umro Ayyar in the epic *Dastan-e-Amir Hamza*. He reaches in and pulls out exactly what he needs.
+
 ## Why
 
-Contracts, insurance policies and receipts are saved but hard to use. A file manager can find a file, but it can't tell you your notice period.
-
-The name comes from the bottomless magical bag of Umro Ayyar in the epic *Dastan-e-Amir Hamza*.
+Your life is scattered across documents, photos, videos, recordings, emails and chats. You know you have it somewhere, but not where, and no single place understands all of it together.
 
 ## Design goals
 
-- **Private by default:** documents and models stay on your computer.
-- **Cited answers:** every fact about you points to its source passage.
-- **No guessing:** if your documents don't contain the answer, Zambeel says so.
-- **English and German:** for both questions and documents.
+- **Private by default:** your data and the models stay on your computer.
+- **Anything goes in:** documents, photos, video, audio and notes.
+- **Connected and always learning:** link your email and other sources, and Zambeel picks up what's new.
+- **Always with its source:** the passage, the photo or the moment in the video behind each answer.
+- **No guessing:** if Zambeel doesn't have the answer, it says so.
+- **English and German:** for your questions and your content.
 - **Portable:** your knowledge lives in one file that you can take with you.
 
 ## Technology
