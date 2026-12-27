@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 4 are done. The next step is step 5.
+**Current status:** steps 1 to 5 are done. The next step is step 6.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -66,6 +66,12 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | 27 | PDF files are read with pypdfium2 and DOCX files with python-docx, not Docling. | Not stated. Context: in the step 5 comparison, only these two reproduced the text of all four test documents exactly and in order. |
 | 28 | Zambeel should later read all the most common document formats, not only PDF and DOCX, and not only PowerPoint, Excel and EPUB (Electronic Publication, an e-book format). The first milestone does not change: step 5 stays PDF and DOCX only. | Not stated. |
 
+### Made by the project owner on 2026-12-27
+
+| # | Decision | Reason |
+|---|---|---|
+| 29 | Original pictures are stored separately from the wallet. The wallet stores only information, plus a link to the original file, document or picture. If that link is lost, Zambeel searches other possible sources, or asks the user to point to the new location. The first milestone does not change. | Not stated. |
+
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
 | Decision | Reason given there |
@@ -75,7 +81,7 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | Linux and Windows first, Mac later. Mobile is possible later. | None given. |
 | Storage is SQLite with the sqlite-vec extension, behind a swappable interface. It replaces Qdrant. | No server or Docker, everything in one file, and close to the future wallet. |
 
-This plan also uses uv and Ollama from section 9 of `docs/CONTEXT.md`. The parser is chosen in step 5.
+This plan also uses uv and Ollama from section 9 of `docs/CONTEXT.md`. The parsers were chosen in step 5 (decision 27).
 
 ---
 
@@ -119,7 +125,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 5: Choose a parser, then read PDF and DOCX files
 
-- **Status:** in progress. The comparison is done and the parser is chosen (decision 27). Reading documents is not built yet.
+- **Status:** done on 2026-12-27. Evidence: pull request #9 is merged. In its GitHub Actions run 52051501287, all 13 tests passed on Linux and on Windows. They include the 10 expected passages from step 4, each found with the right heading, and with the right page for PDFs. The project owner accepted the passing Windows run as proof for Windows. It is not an offline test, because GitHub's machines are online.
 - **Goal:** first compare Docling with pypdfium2 plus python-docx on the four test documents. After the project owner chooses, turn either format into one document object holding the filename, full text, pages (PDF only) and section headings where available.
 - **Reason:** citations are only as good as the positions recorded here.
 - **Main idea:** a common data model. Later code does not care which format a file had, or which parser read it.
@@ -219,12 +225,13 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 None of these blocks step 1 or the first milestone. The project owner will answer them later.
 
-1. If an original file is deleted, should the source viewer show the stored passage instead?
+1. If an original file is deleted, should the source viewer show the stored passage instead? Decision 29 is related, but does not answer this.
 2. Where should tasks and reminders appear in the app?
 3. Who would run the online server: each user, or a service the project owner provides?
 4. After going online, do the local and online copies stay in sync, or does the online one take over?
 5. Is internet permission asked for each search, or set once in Settings?
 6. Decision 17 allows answers only in English or German. Once more languages are supported, should a question in another language, such as French, be answered in that language?
+7. Where do the original pictures live (decision 29)? The project owner has two ideas: connect to the user's existing photo libraries and albums, or use the main Zambeel folder, where pictures go from the inbox to Photos, and then into folders or albums by identified content.
 
 Two earlier questions were closed on 2026-12-22:
 
@@ -241,7 +248,8 @@ The order is not decided.
 
 - **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
 - **Internet search:** search the internet only with the user's permission.
-- **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision.
+- **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision. The wallet stores only information, plus a link to each original. If a link is lost, Zambeel searches other possible sources or asks the user (decision 29).
+  - **(proposal, from Claude)** Store a fingerprint (hash) of each original's content, so that a moved or renamed file can be recognised. An edited file has a different fingerprint, so then the user is asked.
 - **More file formats:** read all the most common document formats (decision 28). The project owner named EPUB (e-books), Excel and PowerPoint as examples. The exact list of formats is not decided. Scans and images stay under the OCR and Images entries in this section.
   - **(proposal)** Candidate further formats: plain text, Markdown, HTML (HyperText Markup Language), CSV (Comma-Separated Values), RTF (Rich Text Format), OpenDocument files (ODT for text, ODS for spreadsheets, ODP for presentations), emails (EML, the email message file format), and the older Microsoft Office formats DOC (Word), XLS (Excel) and PPT (PowerPoint).
   - **(proposal)** Each format gets its own reader that produces the same document object as step 5, with its own test files.
@@ -258,7 +266,7 @@ The order is not decided.
 - **Desktop app:** Tauri 2 with Svelte and TypeScript. Section 6 describes its design.
 - **Local or online setup:** local is the default, and Zambeel goes online only with the user's explicit permission (`docs/CONTEXT.md`, sections 6 and 13). Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
 - **Mobile:** first, the phone connects to Zambeel wherever its server runs, either on the user's own computer or online. Later, a small model runs on the phone itself for offline use.
-- **Images:** recognise objects and scenes, and organise albums.
+- **Images:** recognise objects and scenes, and organise albums. Original pictures are stored separately from the wallet (decision 29). Where they live is an open question in section 4.
 - **Audio import:** import existing audio files as a source of knowledge, separate from speaking to Zambeel (see Voice).
 - **Video import:** import existing video files as a source of knowledge.
 - **Voice:** voice notes and spoken corrections.
