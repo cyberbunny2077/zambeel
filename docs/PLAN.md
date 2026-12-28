@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 6 are done. The next step is step 7.
+**Current status:** steps 1 to 7 are done. The next step is step 8.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -76,6 +76,18 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | 32 | Each document's full text is stored once, with its page starts and headings. A chunk stores only its start and end in that text. | The project owner was concerned about size for very large collections. This avoids storing overlapping text twice, and citations work without the original file. |
 | 33 | The database file records its schema version, and the embedding model's name and version. Zambeel refuses to mix vectors from different models. | Not stated. Context: vectors from different models cannot be compared. |
 | 34 | sqlite-vec is pinned to exactly 0.1.9. | Not stated. Context: it has not reached version 1, so an update could change how it works. |
+
+### Made by the project owner on 2026-12-28
+
+| # | Decision | Reason |
+|---|---|---|
+| 35 | Zambeel talks to Ollama with Python's standard library. | Not stated. Context: only one kind of request is needed, so no extra package. The official `ollama` package can be reconsidered in step 11. |
+| 36 | Settings are in a TOML (Tom's Obvious Minimal Language) file: `~/.config/zambeel/config.toml` on Linux, and `%APPDATA%\zambeel\config.toml` on Windows. Without a file, defaults apply. | Not stated. |
+| 37 | Texts that are too long for the embedding model cause an error and are never cut silently. | Not stated. Context: Ollama cuts them by default. |
+| 38 | Two practice questions about exact details (such as "§ 8"), one German and one English, are added before step 10. Claude drafts them and the project owner reviews them. Both are answerable, which makes 6 answerable and 2 unanswerable practice questions. The final questions do not change. This changes decisions 11 and 14 (6 practice questions, 4 of them answerable). | Not stated. |
+| 39 | The main chat writes the code, without a builder agent. The reviewer agent runs before every commit with code. The compliance agent also runs when a commit adds a package, AI (Artificial Intelligence) model, test document or network code. Findings are shown to the project owner before the commit. High findings are fixed first, and postponed ones are recorded in this plan. | This saves tokens, while the code is still checked by an agent that did not write it. |
+| 40 | A new step 8b, "Read files safely and completely", comes before step 9. | The review of steps 5 to 8 found that some DOCX text is silently lost. |
+| 41 | Zambeel refuses embedding models that Ollama runs on other servers, and does not use proxies or redirects to reach Ollama. | Text must not leave the computer. |
 
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
@@ -162,7 +174,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 7: Store chunks and vectors
 
-- **Status:** in progress
+- **Status:** done on 2026-12-28. Evidence: pull request #11 is merged. In its GitHub Actions run 52194767953, all 34 tests passed on Linux and on Windows. They include saving to a file, reopening it, and finding the nearest chunk with the document's full text, page starts and headings unchanged.
 - **Goal:** save documents, chunks and vectors in one SQLite file, behind a storage interface, with the sqlite-vec version pinned (decision 34). Each document's full text is stored once, with its page starts and headings, and a chunk stores only its start and end in that text (decision 32).
 - **Reason:** knowledge must survive a restart, and storage must stay swappable.
 - **Main idea:** an interface separates what storage does from how it does it.
@@ -172,11 +184,31 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 8: Create embeddings
 
-- **Status:** not started
+- **Status:** in progress
 - **Goal:** an embedder interface with two versions: Ollama running `qwen3-embedding:0.6b` on the CPU, and a predictable fake for tests. The model name comes from configuration.
 - **Reason:** GitHub Actions has no Ollama, and step 10 needs to swap models.
 - **Main idea:** test doubles. A fake replaces a slow external service in tests.
-- **Check:** tests pass with the fake. On the laptop, a separate test gets a real vector from Ollama, and Ollama shows the model running on the CPU.
+- **Check:** tests pass with the fake. On the laptop, a separate test gets a real vector from Ollama, and Ollama shows the model running on the CPU. Tests also cover the settings file and its defaults (decision 36), texts that are too long (decision 37), and the refusal of models on other servers, proxies and redirects (decision 41).
+
+### Step 8b: Read files safely and completely
+
+It is named 8b so that the later step numbers stay valid (decision 40).
+
+- **Status:** not started
+- **Goal:** fix the findings below in the PDF and DOCX readers of step 5.
+- **Reason:** text that is lost silently can never be found or cited, and a damaged or harmful file must not crash Zambeel.
+- **Main idea:** never trust input files, and never lose text silently.
+- **Findings, tested** (reproduced by the main chat):
+  - DOCX tracked insertions, content controls and tables inside table cells are silently lost.
+  - Merged DOCX cells are repeated, and 1,500 vertically merged rows crash with a `RecursionError`.
+  - Damaged files give unclear errors. For example, a damaged DOCX is reported as "not found".
+- **Findings, reported** (by the reviewer agent, to be reproduced with a test before fixing):
+  - DOCX headers, footers, footnotes and text boxes are not read. Read them, or warn.
+  - Small files can use up the memory, such as a ZIP bomb (a small file that unpacks to a huge size) or a huge `gridSpan` (the number of columns a DOCX cell covers). Set limits for file size, unpacked size and pages.
+  - Password-protected files, and DOCX files without a default paragraph style, are not handled properly.
+  - Scanned pages in an otherwise digital PDF are skipped without a warning.
+  - PDF heading detection may use a wrong character index after some special characters.
+- **Check:** each finding has a small invented file or a test, and the existing passage tests still pass, on Linux and Windows.
 
 ### Step 9: The import command
 
@@ -185,6 +217,13 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Reason:** this is the first half of the milestone.
 - **Main idea:** a pipeline. Small tested parts combine into one useful action.
 - **Check:** a test imports all four documents with the fake embedder. Importing a file twice creates no duplicates, and a failed import leaves nothing half-saved.
+- **Also needed (from the review on 2026-12-28):**
+  - The database file and its folder have private permissions.
+  - A file that is not a Zambeel database gives a clear error.
+  - Filenames that are not valid text are handled.
+  - The database stays out of Git.
+  - Control characters are removed from untrusted text before it is printed.
+- **Proposal:** each of these points gets its own test, except the Git rule, which is checked once with `git check-ignore`.
 
 ### Step 10: Search, and compare the embedding models
 
@@ -193,7 +232,11 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Reason:** the language model cannot cite a passage that search did not find.
 - **Main idea:** semantic search, measured. Test retrieval separately from answering.
 - **Check:** a test covers the command with the fake embedder. On the laptop, a table shows for both models where the expected passage ranks for each answerable practice question, with same-language and cross-language questions shown separately. The project owner's choice is recorded in section 2.
+- **Before this step:** add the two practice questions about exact details (decision 38). Both are answerable, which makes 8 practice questions: 6 answerable and 2 unanswerable.
+- **Before comparing the models:** decide whether to put an instruction before each question, as Qwen3-Embedding recommends.
+- **Note:** search loads the whole document for every match, which may need improving.
 - **Note:** use only the practice questions. The set is small, so a close result does not prove that one model is better.
+- **Option to consider, not a decision to build it (approved by the project owner on 2026-12-28):** hybrid search, which combines vector search with keyword search through FTS5 (SQLite's built-in full-text search) in the same database file. Consider it only if this step's measurements on the practice questions show that vector search misses exact details such as "§ 8" or a contract number. Its cost is a larger file and code to combine two result lists.
 
 ### Step 11: Answer from the retrieved passages
 
@@ -203,6 +246,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Main idea:** RAG (Retrieval-Augmented Generation). The model answers from passages it is given, not from memory.
 - **Check:** a test with the fake confirms that the prompt holds the question, the passages, and the instructions to use only those passages and to follow decision 17. On the laptop, `qwen3.5:9b` answers in the right language for an English question, a German question, a cross-language question in each direction, and an English question that explicitly asks for a German answer.
 - **Note:** set the Ollama context window to 8K to 16K tokens, as section 9 of `docs/CONTEXT.md` advises.
+- **Safety:** documents can contain hidden instructions (prompt injection). Passages are therefore clearly marked as data, and the model gets no tools or network access. Decision 41 applies to the language model too.
 
 ### Step 12: Verified citations and refusals
 
@@ -210,8 +254,9 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Goal:** every result has a status, answered or refused. An answer shows its citation, with the exact passage in the document's original language. A refusal says "I don't know" in the language set by decision 17.
 - **Reason:** source traceability and abstention (declining to answer without support) are core requirements. Checking a status is reliable, and searching for a phrase is not.
 - **Main idea:** never trust model output blindly. The model returns structured data, and code checks it.
-- **Check:** tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered. A cross-language answer keeps its passage in the original language. When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading. Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer, and no code detects a refusal from its wording. On the laptop, the results for all 6 practice questions are recorded.
-- **Proposal:** the model names the passage it used and quotes it. Code confirms that the quote is in that passage and fills in the filename, offset, page and heading itself. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
+- **Check:** tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered. A cross-language answer keeps its passage in the original language. When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading. Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer, and no code detects a refusal from its wording. On the laptop, the results for all 8 practice questions are recorded.
+- **Required:** the filename, page and position in a citation come only from storage, never from the model.
+- **Proposal:** the model names the passage it used and quotes it. Code confirms that the quote is in that passage and looks up the rest of the citation. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
 - **Proposal:** do not translate the quoted passage in this milestone. The answer itself explains it in the answer's language.
 - **Note:** a chunk stores only the page and heading where it starts. A citation must therefore look up the page and heading at the quote's exact position in the document.
 
@@ -239,6 +284,11 @@ None of these blocks step 1 or the first milestone. The project owner will answe
 5. Is internet permission asked for each search, or set once in Settings?
 6. Decision 17 allows answers only in English or German. Once more languages are supported, should a question in another language, such as French, be answered in that language?
 7. Where do the original pictures live (decision 29)? The project owner has two ideas: connect to the user's existing photo libraries and albums, or use the main Zambeel folder, where pictures go from the inbox to Photos, and then into folders or albums by identified content.
+8. How will the finished app get its model runtime and models? Today Ollama is a separate install (`docs/CONTEXT.md`, section 9), and `qwen3.5:9b` (about 6.6 GB) and `qwen3-embedding:0.6b` (0.6 to 1.5 GB) are downloaded through it. The optional reranker would run from Python with Hugging Face Transformers, not Ollama. No step covers installers or packaging yet. In options 1 and 2, the models must be downloaded once while online before Zambeel works offline. The options are:
+   - **Option 1:** keep Ollama as a prerequisite. The app checks for it and explains how to install it. This is the current assumption.
+   - **Option 2:** bundle Ollama with the app, and download the models on first run. This needs the internet once, and a binary for each platform.
+   - **Option 3:** bundle everything, including the models. The installer would be well over 7 GB.
+   - **(proposal, from Claude)** Option 1 for the first milestone. Decide on packaging when the desktop app step is planned.
 
 Two earlier questions were closed on 2026-12-22:
 
@@ -253,10 +303,13 @@ One choice is scheduled inside a step: the embedding model (step 10).
 
 The order is not decided.
 
+- **Before real documents are allowed:** parse PDFs in a separate process with time and memory limits. This comes in addition to the encryption decision (decision 13).
 - **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
 - **Internet search:** search the internet only with the user's permission.
 - **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision. The wallet stores only information, plus a link to each original. If a link is lost, Zambeel searches other possible sources or asks the user (decision 29).
   - **(proposal, from Claude)** Store a fingerprint (hash) of each original's content, so that a moved or renamed file can be recognised. An edited file has a different fingerprint, so then the user is asked.
+  - A wallet file received from someone else is untrusted, and is checked before use.
+  - Deleted text must really be removed from the file.
 - **More file formats:** read all the most common document formats (decision 28). The project owner named EPUB (e-books), Excel and PowerPoint as examples. The exact list of formats is not decided. Scans and images stay under the OCR and Images entries in this section.
   - **(proposal)** Candidate further formats: plain text, Markdown, HTML (HyperText Markup Language), CSV (Comma-Separated Values), RTF (Rich Text Format), OpenDocument files (ODT for text, ODS for spreadsheets, ODP for presentations), emails (EML, the email message file format), and the older Microsoft Office formats DOC (Word), XLS (Excel) and PPT (PowerPoint).
   - **(proposal)** Each format gets its own reader that produces the same document object as step 5, with its own test files.
