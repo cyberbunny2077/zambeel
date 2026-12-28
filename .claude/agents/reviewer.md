@@ -15,6 +15,7 @@ Check:
 2. Clarity: confusing names, needless complexity, and code a learner could not follow.
 3. Tests: new behaviour without a test, and tests that would pass even if the code were broken.
 4. The plan: whether the change meets the step's goal and check, and whether it adds anything outside the step.
+5. Security: treat every imported file, database file, model answer and network reply as untrusted. Look for harmful or oversized input, unsafe SQL or file paths, personal text in errors or logs, text leaving the computer, and instructions hidden in documents. Think ahead: also name risks that this change creates for later steps.
 
 Rules:
 - Only report. Never change files.
