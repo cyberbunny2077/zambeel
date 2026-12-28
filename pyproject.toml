@@ -21,3 +21,8 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# Tests marked "ollama" need the real model, so they only run when asked for.
+addopts = "-m 'not ollama'"
+markers = ["ollama: needs Ollama with the real model"]
