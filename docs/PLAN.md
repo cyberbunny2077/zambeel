@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 7 are done. The next step is step 8.
+**Current status:** steps 1 to 8 are done. The next step is step 8b.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -184,7 +184,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 8: Create embeddings
 
-- **Status:** in progress
+- **Status:** done on 2026-12-28. Evidence: pull request #12 is merged. In its GitHub Actions run 52230133236, 57 tests passed on Linux and on Windows, without Ollama. On the laptop, the separate real-model test passed: the vectors have 1,024 numbers, a question about a dog is closer to an English and a German sentence about pets than to one about rent, and Ollama used no graphics memory.
 - **Goal:** an embedder interface with two versions: Ollama running `qwen3-embedding:0.6b` on the CPU, and a predictable fake for tests. The model name comes from configuration.
 - **Reason:** GitHub Actions has no Ollama, and step 10 needs to swap models.
 - **Main idea:** test doubles. A fake replaces a slow external service in tests.
@@ -247,6 +247,7 @@ It is named 8b so that the later step numbers stay valid (decision 40).
 - **Check:** a test with the fake confirms that the prompt holds the question, the passages, and the instructions to use only those passages and to follow decision 17. On the laptop, `qwen3.5:9b` answers in the right language for an English question, a German question, a cross-language question in each direction, and an English question that explicitly asks for a German answer.
 - **Note:** set the Ollama context window to 8K to 16K tokens, as section 9 of `docs/CONTEXT.md` advises.
 - **Safety:** documents can contain hidden instructions (prompt injection). Passages are therefore clearly marked as data, and the model gets no tools or network access. Decision 41 applies to the language model too.
+- **Also needed (from the compliance check):** refuse any Ollama address that is not on this computer, for the embedding model and the language model.
 
 ### Step 12: Verified citations and refusals
 
@@ -289,6 +290,7 @@ None of these blocks step 1 or the first milestone. The project owner will answe
    - **Option 2:** bundle Ollama with the app, and download the models on first run. This needs the internet once, and a binary for each platform.
    - **Option 3:** bundle everything, including the models. The installer would be well over 7 GB.
    - **(proposal, from Claude)** Option 1 for the first milestone. Decide on packaging when the desktop app step is planned.
+   - **Before distributing an app:** check the licences of bundled parts. The compliance check found that lxml (used by python-docx) contains two files without a licence, and that its binary packages include a library under LGPL (Lesser General Public License).
 
 Two earlier questions were closed on 2026-12-22:
 
