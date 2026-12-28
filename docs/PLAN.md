@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 5 are done. The next step is step 6.
+**Current status:** steps 1 to 6 are done. The next step is step 7.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -71,6 +71,11 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | # | Decision | Reason |
 |---|---|---|
 | 29 | Original pictures are stored separately from the wallet. The wallet stores only information, plus a link to the original file, document or picture. If that link is lost, Zambeel searches other possible sources, or asks the user to point to the new location. The first milestone does not change. | Not stated. |
+| 30 | Chunks have up to 800 characters, with about 150 repeated in the next chunk. Cuts are made at the end of a line or between words. | Not stated. Context: clauses in the test documents are typically 340 to 400 characters long, and the longest is 881. These are starting values, to be adjusted after search is tested in step 10. |
+| 31 | A pull request is merged as soon as its tests pass on both systems. The next step's branch starts by marking the previous step as done in this plan. | Not stated. Context: the plan on `main` is therefore one step behind. |
+| 32 | Each document's full text is stored once, with its page starts and headings. A chunk stores only its start and end in that text. | The project owner was concerned about size for very large collections. This avoids storing overlapping text twice, and citations work without the original file. |
+| 33 | The database file records its schema version, and the embedding model's name and version. Zambeel refuses to mix vectors from different models. | Not stated. Context: vectors from different models cannot be compared. |
+| 34 | sqlite-vec is pinned to exactly 0.1.9. | Not stated. Context: it has not reached version 1, so an update could change how it works. |
 
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
@@ -149,7 +154,7 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 6: Split text into chunks
 
-- **Status:** not started
+- **Status:** done on 2026-12-27. Evidence: pull request #10 is merged. In its GitHub Actions run 52160388384, all 25 tests passed on Linux and on Windows. They include checks on all four test documents that each chunk matches the stored text at its offsets, that neighbouring chunks overlap, and that no text is lost.
 - **Goal:** split a document into overlapping chunks that keep their offset, page and heading.
 - **Reason:** search works on small passages, and each one must be traceable to its source.
 - **Main idea:** chunking is a trade-off. Small chunks are precise, and large ones keep context.
@@ -157,12 +162,13 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 ### Step 7: Store chunks and vectors
 
-- **Status:** not started
-- **Goal:** save documents, chunks and vectors in one SQLite file, behind a storage interface, with the sqlite-vec version pinned.
+- **Status:** in progress
+- **Goal:** save documents, chunks and vectors in one SQLite file, behind a storage interface, with the sqlite-vec version pinned (decision 34). Each document's full text is stored once, with its page starts and headings, and a chunk stores only its start and end in that text (decision 32).
 - **Reason:** knowledge must survive a restart, and storage must stay swappable.
 - **Main idea:** an interface separates what storage does from how it does it.
-- **Check:** with small handmade vectors, tests save data, reopen the file, and find the nearest chunk with its full citation data, on Linux and Windows.
-- **Proposal:** record a schema version and the embedding model name and version from the start, because section 5 of `docs/CONTEXT.md` requires them for the wallet.
+- **Check:** with small handmade vectors, tests save data, reopen the file, and find the nearest chunk with its full citation data, on Linux and Windows. The full text, page starts and headings are still there after reopening the file.
+- **Decided:** the file records its schema version, and the embedding model's name and version. Zambeel refuses to mix vectors from different models (decision 33).
+- **Note:** vectors take more space than text, and sqlite-vec by default compares a question with every stored vector. Very large collections (hundreds of thousands of documents) may later need smaller vectors, or another storage behind the interface.
 
 ### Step 8: Create embeddings
 
@@ -204,9 +210,10 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Goal:** every result has a status, answered or refused. An answer shows its citation, with the exact passage in the document's original language. A refusal says "I don't know" in the language set by decision 17.
 - **Reason:** source traceability and abstention (declining to answer without support) are core requirements. Checking a status is reliable, and searching for a phrase is not.
 - **Main idea:** never trust model output blindly. The model returns structured data, and code checks it.
-- **Check:** tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered. A cross-language answer keeps its passage in the original language. Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer, and no code detects a refusal from its wording. On the laptop, the results for all 6 practice questions are recorded.
+- **Check:** tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered. A cross-language answer keeps its passage in the original language. When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading. Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer, and no code detects a refusal from its wording. On the laptop, the results for all 6 practice questions are recorded.
 - **Proposal:** the model names the passage it used and quotes it. Code confirms that the quote is in that passage and fills in the filename, offset, page and heading itself. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
 - **Proposal:** do not translate the quoted passage in this milestone. The answer itself explains it in the answer's language.
+- **Note:** a chunk stores only the page and heading where it starts. A citation must therefore look up the page and heading at the quote's exact position in the document.
 
 ### Step 13: The 10-question check
 
