@@ -1,6 +1,8 @@
 """Save documents, chunks and vectors, and find the closest chunks."""
 
+import os
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -11,7 +13,11 @@ from zambeel.chunks import Chunk
 from zambeel.documents import Document, Heading, Page
 
 # Increase this whenever the tables below change.
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+# How long to wait if another import is saving at the same moment.
+WAIT_SECONDS = 30
+# SQLite files can carry a number that says which program they belong to.
+APPLICATION_ID = int.from_bytes(b"ZMBL")
 
 TABLES = """
 CREATE TABLE info (
@@ -23,6 +29,19 @@ CREATE TABLE info (
 CREATE TABLE documents (
     id INTEGER PRIMARY KEY,
     filename TEXT NOT NULL,
+    text TEXT NOT NULL,
+    fingerprint TEXT NOT NULL UNIQUE
+);
+-- The same content can be in several places, such as the folders 2024 and 2025.
+CREATE TABLE originals (
+    document_id INTEGER NOT NULL REFERENCES documents (id),
+    -- The path is stored as bytes, because it is not always valid text.
+    path BLOB NOT NULL,
+    modified REAL NOT NULL,
+    PRIMARY KEY (document_id, path)
+);
+CREATE TABLE warnings (
+    document_id INTEGER NOT NULL REFERENCES documents (id),
     text TEXT NOT NULL
 );
 CREATE TABLE pages (
@@ -54,6 +73,17 @@ class EmbeddingModel:
 
 
 @dataclass(frozen=True)
+class Original:
+    """The file that a document was read from."""
+
+    path: Path
+    # Files with the same content have the same fingerprint.
+    fingerprint: str
+    # When the file was last changed, in seconds since 1970.
+    modified: float
+
+
+@dataclass(frozen=True)
 class Match:
     """A chunk found by a search. A smaller distance is a closer meaning."""
 
@@ -65,10 +95,22 @@ class Match:
 class Storage(Protocol):
     """What the rest of Zambeel may expect from any storage."""
 
-    def add_document(
-        self, document: Document, chunks: list[Chunk], vectors: list[list[float]]
-    ) -> None:
-        """Save a document with its chunks and one vector per chunk."""
+    def save_document(
+        self,
+        document: Document,
+        chunks: list[Chunk],
+        vectors: list[list[float]],
+        originals: list[Original],
+    ) -> list[Path]:
+        """Save a document with its chunks and one vector per chunk.
+
+        A file has several originals if it was opened through a link. If the
+        same content is stored, replace it. The places where it was found
+        before are kept and returned.
+        """
+
+    def find_namesakes(self, originals: list[Original]) -> list[Original]:
+        """Return the files with the same name, but with other content."""
 
     def find_closest(self, vector: list[float], limit: int = 5) -> list[Match]:
         """Return the chunks closest to this vector, closest first."""
@@ -81,17 +123,17 @@ class SqliteStorage:
     """Storage in a single SQLite file, using the sqlite-vec extension."""
 
     def __init__(self, path: Path, model: EmbeddingModel):
-        self.connection = sqlite3.connect(path)
+        self.connection = sqlite3.connect(path, timeout=WAIT_SECONDS)
+        self.path = path
         try:
             self.connection.enable_load_extension(True)
             sqlite_vec.load(self.connection)
             self.connection.enable_load_extension(False)
             self.connection.execute("PRAGMA foreign_keys = ON")
 
-            if self.connection.execute("SELECT 1 FROM sqlite_master").fetchone():
-                self._check_info(model)
-            else:
+            if not self._has_tables():
                 self._create_tables(model)
+            self._check_info(model)
         except BaseException:
             self.connection.close()
             raise
@@ -99,15 +141,38 @@ class SqliteStorage:
     def close(self) -> None:
         self.connection.close()
 
-    def add_document(
-        self, document: Document, chunks: list[Chunk], vectors: list[list[float]]
-    ) -> None:
+    def save_document(
+        self,
+        document: Document,
+        chunks: list[Chunk],
+        vectors: list[list[float]],
+        originals: list[Original],
+    ) -> list[Path]:
         # "with" saves everything at the end, or nothing if there is an error.
         with self.connection as db:
+            db.execute("BEGIN IMMEDIATE")
+            fingerprint = originals[0].fingerprint
+            places = self._delete_document(fingerprint)
+            earlier_places = [Path(os.fsdecode(path)) for path in places]
+            for original in originals:
+                # Windows sees "Rent.pdf" and "rent.pdf" as the same path, and
+                # so does Python there. Keep only the new way to write it.
+                for place in list(places):
+                    if Path(os.fsdecode(place)) == original.path:
+                        del places[place]
+                places[os.fsencode(original.path)] = original.modified
             document_id = db.execute(
-                "INSERT INTO documents (filename, text) VALUES (?, ?)",
-                (document.filename, document.text),
+                "INSERT INTO documents (filename, text, fingerprint) VALUES (?, ?, ?)",
+                (document.filename, document.text, fingerprint),
             ).lastrowid
+            db.executemany(
+                "INSERT INTO originals VALUES (?, ?, ?)",
+                [(document_id, *place) for place in places.items()],
+            )
+            db.executemany(
+                "INSERT INTO warnings VALUES (?, ?)",
+                [(document_id, warning) for warning in document.warnings],
+            )
             db.executemany(
                 "INSERT INTO pages VALUES (?, ?, ?)",
                 [(document_id, page.number, page.start) for page in document.pages],
@@ -125,6 +190,21 @@ class SqliteStorage:
                     "INSERT INTO vectors (rowid, embedding) VALUES (?, ?)",
                     (chunk_id, sqlite_vec.serialize_float32(vector)),
                 )
+        return earlier_places
+
+    def find_namesakes(self, originals: list[Original]) -> list[Original]:
+        rows = self.connection.execute(
+            """
+            SELECT originals.path, documents.fingerprint, originals.modified
+            FROM documents JOIN originals ON originals.document_id = documents.id
+            WHERE documents.fingerprint != ?
+            ORDER BY originals.modified DESC
+            """,
+            (originals[0].fingerprint,),
+        )
+        others = [Original(Path(os.fsdecode(path)), *rest) for path, *rest in rows]
+        names = {simplify(original.path.name) for original in originals}
+        return [other for other in others if simplify(other.path.name) in names]
 
     def find_closest(self, vector: list[float], limit: int = 5) -> list[Match]:
         rows = self.connection.execute(
@@ -153,6 +233,28 @@ class SqliteStorage:
             matches.append(Match(document, chunk, distance))
         return matches
 
+    def _delete_document(self, fingerprint: str) -> dict[bytes, float]:
+        """Delete a document, and return the places where it was found.
+
+        The caller saves the change. Without such a document, return nothing.
+        """
+        db = self.connection
+        key = db.execute(
+            "SELECT id FROM documents WHERE fingerprint = ?", (fingerprint,)
+        ).fetchone()
+        if key is None:
+            return {}
+        places = db.execute(
+            "SELECT path, modified FROM originals WHERE document_id = ?", key
+        )
+        places = dict(places.fetchall())
+        chunks = db.execute("SELECT id FROM chunks WHERE document_id = ?", key)
+        db.executemany("DELETE FROM vectors WHERE rowid = ?", chunks.fetchall())
+        for table in ("chunks", "headings", "originals", "pages", "warnings"):
+            db.execute(f"DELETE FROM {table} WHERE document_id = ?", key)
+        db.execute("DELETE FROM documents WHERE id = ?", key)
+        return places
+
     def _load_document(self, document_id: int) -> Document:
         db = self.connection
         key = (document_id,)
@@ -165,16 +267,38 @@ class SqliteStorage:
         headings = db.execute(
             "SELECT text, start FROM headings WHERE document_id = ? ORDER BY start", key
         )
+        warnings = db.execute(
+            "SELECT text FROM warnings WHERE document_id = ? ORDER BY rowid", key
+        )
         return Document(
             filename=filename,
             text=text,
             pages=tuple(Page(*row) for row in pages),
             headings=tuple(Heading(*row) for row in headings),
+            warnings=tuple(text for (text,) in warnings),
         )
+
+    def _has_tables(self) -> bool:
+        """Say if the database is already set up. Refuse files of other programs."""
+        message = f"{self.path} is not a Zambeel database"
+        try:
+            tables = self.connection.execute("SELECT 1 FROM sqlite_master").fetchone()
+            (owner,) = self.connection.execute("PRAGMA application_id").fetchone()
+        except sqlite3.DatabaseError as error:
+            if error.sqlite_errorcode == sqlite3.SQLITE_NOTADB:
+                raise ValueError(message) from error
+            raise
+        if tables and owner != APPLICATION_ID:
+            raise ValueError(message)
+        return tables is not None
 
     def _create_tables(self, model: EmbeddingModel) -> None:
         with self.connection as db:
-            db.execute("BEGIN")
+            db.execute("BEGIN IMMEDIATE")
+            if self._has_tables():
+                # Another import has created them in the meantime.
+                return
+            db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
             for statement in TABLES.split(";"):
                 db.execute(statement)
             db.execute(
@@ -199,4 +323,24 @@ class SqliteStorage:
             ).fetchone()
         )
         if saved != model:
-            raise ValueError(f"the database was made with {saved}, not {model}")
+            raise ValueError(
+                f"the stored documents were made with {describe(saved)}, but "
+                f"{describe(model)} is in use now. Mixing them would give wrong "
+                "answers, so nothing was changed. Keep the old one if you can. "
+                f"To use the new one, move {self.path} to another place and import "
+                "your documents again. This can take a while. Do not delete the old "
+                "database: it still contains the text of your documents."
+            )
+
+
+def simplify(filename: str) -> str:
+    """Return the same text for names that people see as the same.
+
+    Windows sees no difference between "scan.pdf" and "SCAN.PDF". An "ü" can be
+    stored as one character or as "u" with two dots, which is common on a Mac.
+    """
+    return unicodedata.normalize("NFC", filename).casefold()
+
+
+def describe(model: EmbeddingModel) -> str:
+    return f"the model {model.name} (version {model.version[:12]})"

@@ -1,6 +1,7 @@
 """Tests for storing and finding chunks."""
 
 import sqlite3
+import sys
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
@@ -9,10 +10,14 @@ import pytest
 
 from zambeel.chunks import split_document
 from zambeel.readers import read_document
-from zambeel.storage import EmbeddingModel, SqliteStorage
+from zambeel.storage import EmbeddingModel, Original, SqliteStorage
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MODEL = EmbeddingModel(name="handmade", version="1", dimensions=3)
+
+
+def original(name):
+    return Original(Path(f"/documents/{name}"), fingerprint=name, modified=0.0)
 
 
 def load(filename):
@@ -33,7 +38,7 @@ def test_closest_chunk_is_found_after_reopening(path, filename):
     vectors[5] = [0.0, 0.8, 0.6]
 
     with closing(SqliteStorage(path, MODEL)) as storage:
-        storage.add_document(document, chunks, vectors)
+        storage.save_document(document, chunks, vectors, [original(filename)])
     with closing(SqliteStorage(path, MODEL)) as storage:
         matches = storage.find_closest([0.0, 0.9, 0.1], limit=2)
 
@@ -48,11 +53,27 @@ def test_matches_come_from_the_right_document(path):
     gym, gym_chunks = load("gym_membership.docx")
 
     with closing(SqliteStorage(path, MODEL)) as storage:
-        storage.add_document(contract, contract_chunks[:1], [[1.0, 0.0, 0.0]])
-        storage.add_document(gym, gym_chunks[:1], [[0.0, 1.0, 0.0]])
+        storage.save_document(
+            contract, contract_chunks[:1], [[1.0, 0.0, 0.0]], [original("contract")]
+        )
+        storage.save_document(
+            gym, gym_chunks[:1], [[0.0, 1.0, 0.0]], [original("gym")]
+        )
         matches = storage.find_closest([0.0, 1.0, 0.0])
 
     assert [match.document for match in matches] == [gym, contract]
+
+
+def test_upper_and_lower_case_are_one_place_on_windows(path):
+    document, chunks = load("gym_membership.docx")
+    with closing(SqliteStorage(path, MODEL)) as storage:
+        for name in ("rent.docx", "RENT.docx"):
+            place = replace(original(name), fingerprint="same")
+            storage.save_document(document, chunks[:1], [[1.0, 0.0, 0.0]], [place])
+        (count,) = storage.connection.execute(
+            "SELECT count(*) FROM originals"
+        ).fetchone()
+    assert count == (1 if sys.platform == "win32" else 2)
 
 
 @pytest.mark.parametrize(
@@ -65,11 +86,12 @@ def test_failed_save_leaves_nothing_behind(path, bad_vectors):
 
     with closing(SqliteStorage(path, MODEL)) as storage:
         with pytest.raises((ValueError, sqlite3.Error)):
-            storage.add_document(document, chunks[:2], bad_vectors)
+            storage.save_document(document, chunks[:2], bad_vectors, [original("a")])
 
     with closing(SqliteStorage(path, MODEL)) as storage:
         assert storage.find_closest([1.0, 0.0, 0.0]) == []
-        for table in ("documents", "pages", "headings", "chunks", "vectors"):
+        tables = "documents originals pages headings chunks vectors warnings"
+        for table in tables.split():
             count = storage.connection.execute(f"SELECT count(*) FROM {table}")
             assert count.fetchone() == (0,)
 
@@ -79,8 +101,9 @@ def test_failed_save_leaves_nothing_behind(path, bad_vectors):
 )
 def test_another_embedding_model_is_refused(path, other):
     SqliteStorage(path, MODEL).close()
-    with pytest.raises(ValueError, match="was made with"):
+    with pytest.raises(ValueError, match="were made with the model handmade") as error:
         SqliteStorage(path, replace(MODEL, **other))
+    assert "Do not delete the old database" in str(error.value)
 
 
 def test_another_schema_version_is_refused(path):
@@ -89,4 +112,18 @@ def test_another_schema_version_is_refused(path):
             db.execute("UPDATE info SET schema_version = 99")
 
     with pytest.raises(ValueError, match="schema version 99"):
+        SqliteStorage(path, MODEL)
+
+
+def test_file_that_is_no_database_is_refused(path):
+    path.write_text("These are my notes. " * 100, encoding="utf-8")
+    with pytest.raises(ValueError, match="is not a Zambeel database"):
+        SqliteStorage(path, MODEL)
+    assert path.read_text(encoding="utf-8").startswith("These are my notes.")
+
+
+def test_database_of_another_program_is_refused(path):
+    with closing(sqlite3.connect(path)) as other:
+        other.execute("CREATE TABLE info (schema_version INTEGER)")
+    with pytest.raises(ValueError, match="is not a Zambeel database"):
         SqliteStorage(path, MODEL)
