@@ -64,6 +64,7 @@ Zambeel retrieves the relevant clause from the user's contract and interprets it
 This rule resolves the tension between using the model's knowledge and refusing to hallucinate:
 
 - **Facts about the user** (dates, amounts, clauses, obligations, what the user owns or signed) must come from the user's documents and must be cited. If no document supports such a fact, Zambeel says that it does not know. This behaviour is called abstention, and it is a core product requirement.
+- **Unreadable facts:** if the right passage was found, but the fact in it cannot be read, Zambeel says so and shows the passage. It may add a guess only if other text supports it. The guess must be labelled, explained and kept separate from cited facts, and it is never stored as a fact.
 - **General knowledge** (law, regulation, definitions) may come from the model's training. It must be labelled as general background and must never be presented as coming from the user's documents. It can be outdated beyond the model's training cutoff or specific to a jurisdiction, and it is not legal advice.
 
 ---
