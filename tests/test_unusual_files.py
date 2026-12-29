@@ -225,6 +225,50 @@ def test_text_box_is_read_once(word, read):
     assert read(word).text == "Before\nIn the box\n"
 
 
+def test_text_in_a_pasted_shape_is_read(word, read):
+    main = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    canvas = "http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas"
+    box = '<a:rPr><a:latin typeface="Wingdings"/></a:rPr>'
+    add_to_body(
+        word,
+        "<w:p><w:r><w:t>Before</w:t></w:r><w:r><w:drawing>"
+        f'<lc:lockedCanvas xmlns:lc="{canvas}" xmlns:a="{main}"><a:sp><a:txSp>'
+        "<a:txBody><a:p><a:r><a:t>Notice period:</a:t></a:r><a:br/>"
+        "<a:r><a:t>3 months</a:t></a:r></a:p>"
+        f"<a:p><a:r>{box}<a:t>þ</a:t></a:r><a:r><a:t> Pets allowed</a:t></a:r></a:p>"
+        "</a:txBody></a:txSp></a:sp></lc:lockedCanvas></w:drawing></w:r>"
+        "<w:r><w:t> and after</w:t></w:r></w:p>",
+    )
+    document = read(word)
+    assert document.text == (
+        "Before and after\nNotice period:\n3 months\n☑ Pets allowed\n"
+    )
+    assert document.warnings == ()
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("à", "→"),
+        ("þ Pets", "☑ Pets"),
+        ("¨ Pets", "☐ Pets"),
+        ("\uf0fePets", "☑Pets"),
+        ("Kündigung à Miete", "Kündigung → Miete"),
+        ("Übergabe, § 8, 3 × 4, 20 °C", "Übergabe, § 8, 3 × 4, 20 °C"),
+        ("é Pets", f"{UNREADABLE} Pets"),
+    ],
+)
+def test_symbol_font_of_a_pasted_shape(word, read, text, expected):
+    main = "http://schemas.openxmlformats.org/drawingml/2006/main"
+    font = '<a:rPr><a:sym typeface="Wingdings"/></a:rPr>'
+    add_to_body(
+        word,
+        f'<w:p xmlns:a="{main}"><w:r><w:drawing><a:txBody><a:p><a:r>{font}'
+        f"<a:t>{text}</a:t></a:r></a:p></a:txBody></w:drawing></w:r></w:p>",
+    )
+    assert read(word).text == f"{expected}\n"
+
+
 def test_headers_and_footers_are_read_once_and_have_no_heading(word, read):
     word.add_heading("Rent")
     second = word.add_section()
@@ -260,7 +304,8 @@ def test_part_listed_many_times_is_loaded_once(word, read, monkeypatch):
         docx_reader, "parse_xml", lambda blob: loaded.append(1) or parse_xml(blob)
     )
     assert read(word).text == "Contract 42\n"
-    assert len(loaded) == 1
+    # The header, and the rules for lists.
+    assert len(loaded) == 2
 
 
 def test_deleted_cell_is_left_out(word, read):
@@ -277,18 +322,12 @@ def test_deleted_cell_is_left_out(word, read):
 @pytest.mark.parametrize(
     "content, message",
     [
-        ('<w:p><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:p>', "number"),
-        (
-            '<w:p><w:pPr><w:pStyle w:val="ListNumber"/></w:pPr>'
-            "<w:r><w:t>First</w:t></w:r></w:p>",
-            "number",
-        ),
         ('<w:p><w:r><w:commentReference w:id="1"/></w:r></w:p>', "comments"),
         ('<w:p><w:r><w:sym w:char="F099"/></w:r></w:p>', "unreadable"),
         ("<w:p><w:r><w:fldChar><w:ddList/></w:fldChar></w:r></w:p>", "selection"),
         ("<w:altChunk/>", "embedded document"),
     ],
-    ids=["number", "numbered style", "comment", "symbol", "old list", "embedded"],
+    ids=["comment", "symbol", "old list", "embedded"],
 )
 def test_content_that_is_not_read_causes_a_warning(word, read, content, message):
     add_to_body(word, paragraph("Text"))
@@ -393,13 +432,15 @@ def test_too_many_linked_styles_cause_a_warning(word, read):
     assert "too many linked styles" in document.warnings[0]
 
 
-def test_inherited_numbers_in_a_table_cause_a_warning(word, read):
+def test_inherited_numbers_in_a_table_are_read(word, read):
     style = word.styles.add_style("Clause", docx.enum.style.WD_STYLE_TYPE.PARAGRAPH)
     style.base_style = word.styles["List Number"]
     table = word.add_table(1, 2)
     table.cell(0, 0).text = "Fee"
     table.cell(0, 0).paragraphs[0].style = style
-    assert "automatic numbers" in str(read(word).warnings)
+    document = read(word)
+    assert document.text == "1. Fee | \n"
+    assert document.warnings == ()
 
 
 def test_heading_has_the_same_mark_as_the_text(word, read):
