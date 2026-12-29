@@ -1,4 +1,4 @@
-"""Read the user's settings."""
+"""Read the user's settings, and say where Zambeel keeps its files."""
 
 import os
 import sys
@@ -17,10 +17,24 @@ class Config:
 def config_path() -> Path:
     """Return where the settings file is expected on this system."""
     if sys.platform == "win32":
-        folder = Path(os.environ["APPDATA"])
+        folder = windows_folder("APPDATA", "Roaming")
     else:
         folder = Path.home() / ".config"
     return folder / "zambeel" / "config.toml"
+
+
+def database_path() -> Path:
+    """Return where the database is on this system."""
+    if sys.platform == "win32":
+        folder = windows_folder("LOCALAPPDATA", "Local")
+    else:
+        folder = Path.home() / ".local" / "share"
+    return folder / "zambeel" / "zambeel.db"
+
+
+def windows_folder(variable: str, usual_name: str) -> Path:
+    """Return a Windows folder for programs, or its usual place if it is not set."""
+    return Path(os.environ.get(variable) or Path.home() / "AppData" / usual_name)
 
 
 def load_config(path: Path) -> Config:

@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 8b are done. Step 8c is in progress: written and tested on Linux, but not yet committed or run on Windows. Then come step 8d and step 9.
+**Current status:** steps 1 to 8c are done. Step 9 is in progress: the code is written, the sixth and last review says it can be committed, and the tests on Linux and the Ollama trial of the last fixes passed. Still open are the commit, and passing runs on Linux and Windows on the pull request. After steps 9 to 13 comes step 8d.
 
 Anything marked **(proposal)** was suggested by the planner or Claude and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -33,20 +33,27 @@ These are the project owner's decisions that are valid now. They were made from 
 4. The later milestones are listed in section 5. They do not change the first milestone.
 5. The project uses Python 3.13, managed with uv. The code lives in `src/zambeel/`, and the command line uses argparse from Python's standard library. The first version number is 0.1.0.
 6. Settings are in a TOML (Tom's Obvious Minimal Language) file: `~/.config/zambeel/config.toml` on Linux, and `%APPDATA%\zambeel\config.toml` on Windows. Without a file, defaults apply.
-7. The order is step 8c, step 8d, then steps 9 to 13. Reason: every import is complete from the start.
+7. The order is steps 9 to 13, then step 8d, which stays required before real documents are allowed. Reason, in the project owner's words (2026-12-29): "The aim now is to get a working Zambeel that answers questions from the documents."
 
 ### Storage
 
 8. Storage is SQLite with the sqlite-vec extension, behind a swappable interface. It needs no server or Docker, keeps everything in one file, and is close to the future wallet. sqlite-vec is pinned to exactly 0.1.9, because it has not reached version 1 and an update could change how it works.
-9. Each document's full text is stored once, with its page starts and headings. A chunk stores only its start and end in that text. This saves space in very large collections, and citations work without the original file.
-10. The database file records its schema version, and the embedding model's name and version. Zambeel refuses to mix vectors from different models, because they cannot be compared.
+9. Each document's full text is stored once, with its page starts and headings. A chunk stores only its start and end in that text. This saves space in very large collections, and citations work without the original file. Importing content that is already stored (decision 12) reads it again and replaces the old version, all at once. If anything fails, the old version stays (2026-12-29). Reason: this is simplest, and no outdated text is left behind after the readers improve.
+10. The database file records its schema version, and the embedding model's name and version. Zambeel refuses to mix vectors from different models, because they cannot be compared. The file is `~/.local/share/zambeel/zambeel.db` on Linux, and `%LOCALAPPDATA%\zambeel\zambeel.db` on Windows (2026-12-29). If Windows does not name its folder for this file or for the settings (decision 6), the command line uses the usual one (2026-12-29).
 11. Chunks have up to 800 characters, with about 150 repeated in the next chunk. Cuts are made at the end of a line or between words. These are starting values, to be adjusted after search is tested in step 10.
-12. Original pictures are stored separately from the wallet. The wallet stores only information, plus a link to the original file, document or picture. If that link is lost, Zambeel searches other possible sources, or asks the user to point to the new location.
+12. Original pictures are stored separately from the wallet. The wallet stores only information, plus a link to the original file, document or picture. If that link is lost, Zambeel searches other possible sources, or asks the user to point to the new location. Decided on 2026-12-29 for imported files:
+    - Two files are the same if their content is the same, compared by a fingerprint (SHA-256, Secure Hash Algorithm with 256 bits). The same content in several folders is stored once, but every place (path) is kept with its last modified date. Reason: paths are facts. In the project owner's words: "2024 and 2025 are factually different ... A user can ask, what was the policy in 2024 vs does it still apply in 2025?" The project owner confirmed that this also holds for files with different names: the text and vectors are stored once and point to every place.
+    - If a file is opened through a link (a symbolic link to a file or folder), the path of the link is stored as well as the path of the real file. Reason: the folder of the link can matter, for example 2025. Other ways to write the same path on Windows (short names, drive letters of network drives) are not links, so only the real path or network path is stored (2026-12-29). Step 9 records one known exception.
+    - When known content is imported again, the import always lists the other places that are kept.
+    - A file with other content is always a different document, whatever its name, and is saved with its path and last modified date. There is no overwrite question, and an import never deletes another document. The import says what was replaced and what stays. If files with the same name but other content are stored, it lists them with path and date, and says that nothing changed there.
+    - Search results and the prompt include the path and last modified date of each passage's file, as untrusted data, so that questions like the one above can be answered (steps 10 to 12).
+    - If several stored files could be meant, results show the most likely file first, followed by something like "other files you may have meant ..." (steps 10 and 12).
+    - If files contain similar content, the question decides which one is used (steps 11 and 12). If it names a year or file, Zambeel uses the matching file. If it names none, Zambeel prefers the newer one and points out that the other exists. "What changed?" uses both versions. The year comes from the text or folder first, because the last modified date only shows when the file was saved.
 
 ### Test data and tests
 
-13. Test documents are invented, because no real personal documents go in the repository: one PDF and one DOCX in German, and one of each in English, in `tests/fixtures`. Each has at least 3 pages with similar-looking dates, amounts and clauses.
-14. There are 8 practice questions for tuning (6 answerable, 2 unanswerable) and 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (such as "§ 8"), one in German and one in English. They are added before step 10: Claude drafts them, and the project owner reviews them. Every question group covers German and English. A question may be in one language while its answer is in a document in the other, in both directions.
+13. Test documents are invented, because no real personal documents go in the repository: one PDF and one DOCX in German, and one of each in English, in `tests/fixtures`. Each has at least 3 pages with similar-looking dates, amounts and clauses. For step 10, an invented pair is added, "policy 2024" and "policy 2025", with similar text and some changed facts, because none of these four documents has such a pair (2026-12-29).
+14. There are 8 practice questions for tuning (6 answerable, 2 unanswerable), plus 4 about the pair of decision 13: one for 2024, one for 2025, one without a year, and one "what changed?" (2026-12-29). There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (such as "§ 8"), one in German and one in English. They are added before step 10: Claude drafts them, and the project owner reviews them. Every question group covers German and English. A question may be in one language while its answer is in a document in the other, in both directions.
 15. Tests on GitHub Actions use a fake model, because they must not need Ollama. The 10-question check runs on the project owner's laptop.
 16. The tests for unusual files hide the installed fonts, so that both systems check the same case. One extra test, only on Windows, reads the box with the real font.
 
@@ -56,7 +63,7 @@ These are the project owner's decisions that are valid now. They were made from 
 18. Text never leaves the computer without permission. Online models are allowed, but are not the default. AI (Artificial Intelligence) models are downloaded only with the user's permission. In this milestone there is no permission setting yet, so Zambeel refuses models that Ollama runs on other servers, and does not use proxies or redirects to reach Ollama.
 19. Online permission is a later setting with three choices: disallow, ask every time (per file or per chat), or allow until disallowed. The default is "disallow".
 20. Zambeel never installs packages by itself while it runs. New packages are added only during development, after review.
-21. The starting models are `qwen3-embedding:0.6b` on the CPU (Central Processing Unit) for embeddings, and `qwen3.5:9b` as the language model, set in configuration. The embedding model is compared with `bge-m3` on the test documents before much is indexed, because changing it means re-embedding every document. Changing the language model needs no re-indexing.
+21. The starting models are `qwen3-embedding:0.6b` on the CPU (Central Processing Unit) for embeddings, and `qwen3.5:9b` as the language model, set in configuration. The embedding model is compared with `bge-m3` on the test documents before much is indexed, because vectors cannot be transferred between models. `qwen3-embedding` is measured with and without its recommended instruction before the question (2026-12-29, step 10). After a change, Zambeel makes new vectors from the text it already stores, so the original files are not needed and no knowledge is lost (2026-12-29, built later, see section 5). Changing the language model needs no re-indexing. A model is never changed automatically (2026-12-29). It changes only through a planned update of the feature, or when the user explicitly chooses another version, and the pros and cons are explained first. Today Zambeel refuses to import with another version of the embedding model, explains why, and says not to delete the old database. For the later change of the embedding model, the project owner wishes (2026-12-29): "if possible plugin two ollama models until the migration is complete and old db can be safely deleted or the user decisively deletes it." Section 5 explains this under "Swappable language model".
 22. Zambeel talks to Ollama with Python's standard library, because only one kind of request is needed. The official `ollama` package can be reconsidered in step 11. Texts that are too long for the embedding model cause an error and are never cut silently.
 
 ### Search and answers
@@ -70,9 +77,9 @@ These are the project owner's decisions that are valid now. They were made from 
 
 27. PDF files are read with pypdfium2 and DOCX files with python-docx, not Docling. In the step 5 comparison, only these two reproduced all four test documents exactly and in order. PyMuPDF is not used, because it is under the AGPL (Affero General Public License) or a paid licence.
 28. Later, Zambeel should read all the most common document formats. The first milestone reads PDF and DOCX only.
-29. Text must never be ignored, and silent loss of information is unacceptable. Such findings, like security problems, come to the project owner before the commit. Losing a hidden character is acceptable, because it is meant to be hidden.
+29. Text must never be ignored, and silent loss of information is unacceptable for real documents. Such findings, like security problems, come to the project owner before the commit. Until step 13 is done, decision 45 says which of them are fixed and which are only recorded. Losing a hidden character is acceptable, because it is meant to be hidden.
 30. In Word files, tracked changes are read as if accepted, with a warning. A table whose rows are all deleted, or whose cells are all marked as deleted, is ignored as if it never existed.
-31. In Word files, footnotes, endnotes and text boxes are read, and each different header and footer once. Text in shapes pasted from PowerPoint or Excel is also read (step 8c). Text in charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and descriptions (alt text) of pictures follow in step 8d.
+31. In Word files, footnotes, endnotes and text boxes are read, and each different header and footer once. Text in shapes pasted from PowerPoint or Excel is also read (step 8c). Text in charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and descriptions (alt text) of pictures follow in step 8d, after step 13.
 32. A file over a limit is refused, never cut. The limits are 500 MB (megabytes) per file, 5,000 pages per PDF, and for a Word file 1 GB (gigabyte) unpacked, of which 50 MB for everything except pictures, and 50 million characters of text including automatic numbers. They do not apply to Excel, which gets its own.
 33. Two limits stop files that would take very long. Above 1,000 dropped symbols on a PDF page, the page gets a single � and the page warning. Above 50 styles based on each other in a Word file, the remaining styles are ignored, with a warning.
 34. The warning that a PDF has pages without text, which may be scans, stays until scans can be read.
@@ -101,10 +108,10 @@ These are the project owner's decisions that are valid now. They were made from 
     - may have confused it with a normal sign. For the font SymbolMT, this is only partly met until the uncertain signs are handled (decision 49).
     - drops a symbol that stands alone in a symbol font that the PDF does not include.
     - gives only the number 32 for a space in a symbol font. A PDF can use that number for another symbol, so it stays marked until decision 49 is carried out, and is then read as a space where that is certain. An unnecessary mark for an invisible space is acceptable.
-45. No more rules for fonts or symbols are added during the first milestone, unless one of the four test documents is read wrongly. New findings are recorded in section 5. This never covers silent loss of information (decision 29). Reason: the goal is a working Zambeel first.
+45. Until step 13 is done, new findings about the PDF and DOCX readers are recorded in section 5 and not fixed, unless one of the four test documents is read wrongly or it is a security problem. Silent losses of information, which stay unacceptable for real documents (decision 29), are recorded in its first entry. All others, such as findings about fonts and symbols, are recorded under OCR. Findings in other code are handled as in decision 58. Reason: the goal is a working Zambeel first.
 46. Later, unreadable places are handled in this order: (a) normal code reads the file, as today; (b) a local vision model looks at a picture of the page; (c) if that fails, Zambeel asks for permission to send only that part to an online model. Parts (a) and (b) come before real documents are allowed, and part (c) later.
 47. Word files have no fixed pages, so there is no page picture. An unknown symbol is drawn alone with its font, if the font is available, and shown to the local vision model. If the font is missing, the � stays, and Zambeel asks the user what it says, or for a PDF of the file.
-48. Two silent losses must be solved before real documents are allowed: a missing character in a normal font, and the euro sign in SymbolMT. The euro sign is critical and must be read correctly, and errors that are not marked must also be found. For this, Zambeel may check every PDF page, even if imports get slower. The order of the other later milestones, including the rest of OCR (Optical Character Recognition), is undecided.
+48. Before real documents are allowed, these must be solved: two known silent losses (a missing character in a normal font, and the euro sign in SymbolMT), step 8d, and every silent loss recorded in section 5. The euro sign is critical and must be read correctly, and errors that are not marked must also be found. For this, Zambeel may check every PDF page, even if imports get slower. The order of the other later milestones, including the rest of OCR (Optical Character Recognition), is undecided.
 49. The local vision model is built in any case. It counts as the OCR step for unreadable characters. A test compares it with pypdf (a pure Python PDF library, BSD-3-Clause), and the project owner then decides whether pypdf is added, which needs the compliance agent. The test covers symbols, missing characters and the euro sign, and whether each method shows that the PDF itself states a sign. Only uncertain signs are then marked with �. Without pypdf, uncertain signs stay marked. PaddleOCR-VL can be a candidate in the test.
 50. If conflicts remain after that test, Zambeel infers the most expected reading. This is only the last resort, and the result always stays visible as a labelled guess.
 
@@ -118,9 +125,9 @@ These are the project owner's decisions that are valid now. They were made from 
 
 ### Working rules
 
-56. Only the first milestone is planned in detail. Each step fits in one pull request and teaches one main idea.
+56. Only the first milestone is planned in detail, with step 8d as the one exception. Each step fits in one pull request and teaches one main idea.
 57. A pull request is merged as soon as its tests pass on both systems. The next step's branch starts by marking the previous step as done in this plan, so the plan on `main` is one step behind.
-58. The main chat writes the code, without a builder agent. The reviewer agent runs before every commit with code. The compliance agent also runs when a commit adds a package, AI model, test document or network code. Findings are shown to the project owner before the commit. High findings are fixed first, and postponed ones are recorded in this plan. This saves tokens, while an agent that did not write the code still checks it.
+58. The main chat writes the code, without a builder agent. The reviewer agent runs before every commit with code. The compliance agent also runs when a commit adds a package, AI model, test document or network code. Every finding is shown to the project owner before the commit. High findings are fixed first, and postponed ones are recorded in this plan. Exception until step 13 is done: findings about reading files follow decision 45. This saves tokens, while an agent that did not write the code still checks it.
 59. Before every fix, Claude explains the options and asks the project owner. The most convenient fix is not always the right one.
 
 ### Critical changes
@@ -132,14 +139,16 @@ Only reversals that matter are listed here.
 | 2026-12-29 | Text never leaves the computer (2026-12-28). | It may, but only with permission (decisions 18 and 19). | Online models are allowed as an option. The project owner stated no further reason. |
 | 2026-12-29 | pypdf was the fixed solution for uncertain symbols in PDFs. | The local vision model is built in any case, and a test decides whether pypdf is added (decision 49). | The two are compared before choosing. The project owner stated no further reason. |
 | 2026-12-29 | What a model read was stored as a fact only after the user confirmed it. | No confirmation is needed. It happens in the background, with a bucket for undecided cases (decision 54). | Nobody can confirm thousands of files. |
+| 2026-12-29 | Silent loss of information was always brought up for fixing before the commit. | Until step 13 is done, it is recorded and may wait. It stays unacceptable for real documents (decisions 29 and 45). | The goal is a working Zambeel first. |
+| 2026-12-29 | With similar files, only the newer content was quoted as fact. | The question decides which file is used (decision 12). | The old rule would have blocked questions about an earlier year. |
 
 ---
 
-## 3. Steps for the first milestone
+## 3. Steps for the first milestone, and step 8d
 
 A step is marked done only when there is evidence, such as a passing test run. Every step from 3 onwards must also pass on GitHub Actions, on Linux and Windows.
 
-### Steps 1 to 8b: done
+### Steps 1 to 8c: done
 
 **Step 1: Project setup** (2026-12-24)
 
@@ -191,55 +200,63 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Evidence:** pull request #14, run 52435004519 (commit 0544af4): 203 passed and 1 skipped on Linux, 204 passed on Windows, and 1 more deselected on each. The project owner decided to skip a planned third review of the final code.
 - **Still needed:** the known gaps in section 5, and the limits of decisions 32 and 33.
 
-### Step 8c: Read automatic numbers in Word files
+**Step 8c: Read automatic numbers in Word files** (2026-12-29)
 
-- **Status:** in progress since 2026-12-29. The code is written, and all approved review findings are fixed. On Linux, 286 tests passed, 1 was skipped and 1 was deselected, as reported by the main chat. The last symbol fix (signs in pasted shapes, decision 43) has now been reviewed too, and the reviewer says the code can be committed. Two rare findings are postponed to step 8d, with the project owner's approval. The step is not yet committed or run on Windows.
 - **Goal:** the DOCX reader adds the numbers and bullets that Word creates itself, before the text they belong to (decisions 35 to 41). It also reads the text in shapes pasted from PowerPoint or Excel (decision 31).
-- **Reason:** without this, the clause numbers below the section headings are missing in both DOCX test documents, and questions about exact details need them.
-- **Main idea:** a file can store a rule instead of the text that a person sees.
-- **Check:** the clause numbers of both DOCX test documents (43 in the gym contract, 42 in the insurance policy) match the numbered lists in the HTML sources, including lists that start at 2 or 3. Each rule in decisions 30 (deleted tables), 31 (pasted shapes), 32 (50 million characters), 35 to 41 and 43 (signs in pasted shapes) has a test with a small invented file. The existing passage tests still pass, on Linux and Windows.
-
-### Step 8d: Read text in Word charts and diagrams
-
-Accepted by the project owner on 2026-12-29.
-
-- **Status:** not started
-- **Goal:** the DOCX reader also reads the text in Word charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and the descriptions (alt text) of pictures.
-- **Reason:** text must never be ignored (decision 29), and today this text is lost without a warning. Normal code can read it, without a vision model.
-- **Main idea:** a Word file is a package of many parts, and the main text is only one of them.
-- **Postponed from the review of step 8c**, for text in pasted shapes that has a symbol font set:
-  - **Medium:** if a word is split over two text pieces right before a single accented letter, that letter is read as a symbol, without a warning. For example, "Men" + "ü" becomes "Men✓". Fix: check the neighbouring letters across the whole paragraph.
-  - **Low:** a one-letter word looks like a symbol, and is read as one without a warning. For example, French "Loyer à Paris" becomes "Loyer → Paris". The text alone may not show which is right.
-- **Check:** small invented Word files with a chart, a SmartArt diagram, a pasted shape with an automatic number and a bullet, and a picture with a description first reproduce each loss in a test. After the fix, each text is in the extracted text exactly once. Of the two postponed findings, the medium one is fixed and has a test, and the low one is decided with the project owner. A picture still causes no warning (decision 51), the limits of decision 32 still apply, and the existing tests still pass, on Linux and Windows.
+- **Evidence:** pull request #15 is merged, run 52454700015 (commit cd1bb88): 286 passed and 1 skipped on Linux, 287 passed on Windows, and 1 more deselected on each, as checked on GitHub by the main chat.
+- **Still needed:** the two postponed review findings (step 8d), and numbers from old Word fields (decision 41).
 
 ### Step 9: The import command
 
-- **Status:** not started
-- **Goal:** `zambeel import <file>` reads, chunks, embeds and stores a document.
+- **Status:** in progress since 2026-12-29. The code is written. The findings of the first two reviews are fixed or no longer relevant, except one low finding that moved to step 11. The third review found no high, 3 medium and 3 low findings, all fixed. The fourth found no high, 1 medium and 4 low findings, all fixed. The fifth found no high, 2 medium and 4 low findings, all fixed except the known gap below. The sixth and last found no high or medium and 2 low findings, and says the code can be committed. Both low ones are recorded below as known limits.
+- **Still open:** the commit, and passing runs on Linux and Windows on the pull request.
+- **Known gap (low, accepted by the project owner on 2026-12-29):** after changing into a linked folder in the terminal, a relative path stores only the real file's place, not the link's. The document is still stored.
+- **Known limits from the sixth review (both low).** The project owner approved on 2026-12-29 that small findings go into this plan:
+  - A link such as `rent.pdf` to a real file without an extension is refused with "only PDF and DOCX files are supported", because the reader is chosen by the real file's name. Possible fix: choose the reader by whichever of the two names has a supported extension.
+  - Windows can make single folders distinguish upper and lower case. If `Rent.pdf` and `rent.pdf` in such a folder have the same content, only the last imported place is kept. This is very rare, and no text is lost.
+- **Evidence so far, as reported by the main chat:**
+  - Tests after the last fixes: 321 passed, 1 skipped and 1 deselected on Linux.
+  - Trial with the real Ollama model on the laptop after the last fixes: all four test documents and a link without a file extension were imported.
+  - Earlier trials, before the last fixes, also worked: a copy with another name, a different file with the same name, and a missing file.
+- **Goal:** `zambeel import <file>` reads, chunks, embeds and stores a document with its path and last modified date, and says what was replaced and what stays (decision 12). The code is in `src/zambeel/importer.py`, with its tests in `tests/test_importer.py`.
 - **Reason:** this is the first half of the milestone.
 - **Main idea:** a pipeline. Small tested parts combine into one useful action.
-- **Check:** a test imports all four documents with the fake embedder. Importing a file twice creates no duplicates, and a failed import leaves nothing half-saved. All warnings of a document are still stored with it after the database is reopened (decision 26).
+- **Check:** tests with the fake embedder confirm that:
+  - All four documents are imported.
+  - Importing a file again replaces the old version and creates no duplicates (decision 9).
+  - A failed first import leaves nothing half-saved, and a failed repeat import leaves the old version unchanged.
+  - A renamed or copied file is not stored twice, and every place is kept with its last modified date (decision 12), except for the Windows limit above.
+  - A file opened through a link is stored with both paths, the real file's and the link's, except for the known gap above. When known content is imported again, the other places that are kept are listed (decision 12).
+  - A file with other content is stored as a different document, also with the same name or path, and no other document is changed or deleted. Stored files with the same name but other content are listed with path and date, and the message says that nothing changed there (decision 12).
+  - The import says what was replaced and what stays.
+  - The database is at the path of decision 10 on each system.
+  - All warnings of a document are still stored with it after the database is reopened (decision 26).
 - **Also needed:**
   - The database file and its folder have private permissions.
   - A file that is not a Zambeel database gives a clear error.
   - Filenames that are not valid text are handled.
-  - The database stays out of Git.
+  - The database stays out of Git. Checked: `*.db` files are in `.gitignore`, and `git check-ignore zambeel.db` confirms it.
   - Control characters are removed from untrusted text before it is printed.
   - The warnings of an imported document are printed, and storage is extended to save them.
-- **Proposal:** each of these points gets its own test, except the Git rule, which is checked once with `git check-ignore`.
+- **Proposal:** each of the other points gets its own test.
 
 ### Step 10: Search, and compare the embedding models
 
 - **Status:** not started
-- **Goal:** `zambeel search "<question>"` lists the closest chunks, including chunks in the other language. Use it to compare `qwen3-embedding:0.6b` with `bge-m3`.
+- **Goal:** `zambeel search "<question>"` lists the closest chunks, including chunks in the other language, each with the path and last modified date of its file. If several files could be meant, the most likely comes first, then "other files you may have meant ..." (decision 12). Use it to compare `bge-m3` with `qwen3-embedding:0.6b`, the latter with and without its recommended instruction before the question.
 - **Reason:** the language model cannot cite a passage that search did not find.
 - **Main idea:** semantic search, measured. Test retrieval separately from answering.
-- **Before this step:** add the two practice questions about exact details (decision 14).
-- **Before comparing the models:** decide whether to put an instruction before each question, as Qwen3-Embedding recommends.
-- **Check:** a test covers the command with the fake embedder. Another confirms that a result from a file with stored warnings shows all of them every time (decision 26). On the laptop, a table shows for both models where the expected passage ranks for each answerable practice question, with same-language and cross-language questions shown separately. The project owner's choice is recorded in section 2.
-- **Note:** use only the practice questions. The set is small, so a close result does not prove that one model is better.
+- **Before comparing the models:**
+  - Add the two practice questions about exact details (decision 14).
+  - Add the pair "policy 2024" and "policy 2025" with its 4 practice questions (decisions 13 and 14). New test documents need the compliance agent (decision 58). The "what changed?" question expects a passage from each file.
+  - **Open question:** which language and format does the pair have?
+- **Instruction:** it goes only before questions, not before documents, so both variants can use the same stored vectors. Qwen advises writing it in English.
+- **Check:** a test covers the command with the fake embedder. Another confirms that a result from a file with stored warnings shows all of them every time (decision 26). Two more confirm that a result shows every place of its file with the date, and that with two similar files the most likely is shown first and the other is listed after it. On the laptop, a table shows for all three variants (`bge-m3`, and `qwen3-embedding:0.6b` with and without the instruction) where the expected passages rank for each answerable practice question. Same-language questions, cross-language questions and questions about the pair are shown separately. The project owner's choice is recorded in section 2.
+- **Also needed, in steps 10 to 12:** filenames, paths and other stored text can contain control characters, so they are printed only through the function that removes them (`show` in `src/zambeel/cli.py`). Passages with several lines need a variant of it.
+- **Note:** use only the practice questions. The set is small, so a close result does not prove that one model is better. Section 7 lists published figures for comparison.
+- **Note:** a stored place can be out of date, because the file there may now have other content. Results must not suggest that the path still holds the quoted text.
 - **Note:** search loads the whole document for every match, which may need improving.
-- **Option to consider, not a decision to build it (approved by the project owner on 2026-12-28):** hybrid search, which combines vector search with keyword search through FTS5 (SQLite's built-in full-text search) in the same database file. Consider it only if this step's measurements on the practice questions show that vector search misses exact details such as "§ 8" or a contract number. Its cost is a larger file and code to combine two result lists.
+- **Option to consider, not a decision to build it (approved by the project owner on 2026-12-28, confirmed on 2026-12-29):** hybrid search, which combines vector search with keyword search through FTS5 (SQLite's built-in full-text search) in the same database file. Consider it only if this step's measurements on the practice questions show that vector search misses exact details such as "§ 8" or a contract number. Its cost is a larger file and code to combine two result lists.
 
 ### Step 11: Answer from the retrieved passages
 
@@ -247,33 +264,46 @@ Accepted by the project owner on 2026-12-29.
 - **Goal:** `zambeel ask "<question>"` sends the question and the retrieved chunks to a language model behind an interface, and answers in the language set by decision 24, whatever language the passages are in. There is an Ollama version and a fake. The model name comes from configuration.
 - **Reason:** this is the second half of the milestone.
 - **Main idea:** RAG (Retrieval-Augmented Generation). The model answers from passages it is given, not from memory.
+- **Similar files:** the question decides which file is used (decision 12). Section 7 lists research on this.
+  - It names a year or file: use the matching file.
+  - It names none: prefer the newer file, and point out that the other exists.
+  - It asks what changed: use both versions.
+- **Before building:** decide with the project owner how similar files are recognised. Listing "other files you may have meant" may help here.
+- **Open question, before building:** if neither the text nor the folder gives a year, may the last modified date decide which file is newer?
 - **Check:**
-  - A test with the fake confirms that the prompt holds the question, the passages, the instructions to use only those passages and to follow decision 24, and the rule about unreadable characters (decision 25).
+  - With the pair of decision 13 and the fake, a test for each of the three cases confirms that the prompt holds the passages of the right file or files.
+  - A test with the fake confirms that the prompt holds the question, the passages with the path and last modified date of their files, the instructions to use only those passages and to follow decision 24, and the rule about unreadable characters (decision 25).
   - Another test confirms that `zambeel ask` shows all stored warnings of a file when a retrieved passage comes from it, also when the model declines (decision 26).
   - On the laptop, `qwen3.5:9b` answers in the right language for an English question, a German question, a cross-language question in each direction, and an English question that explicitly asks for a German answer.
 - **Unreadable characters:** the model is told that � means unreadable. It may guess the missing part only if other text supports the guess, and must clearly say that it is a guess and give its reasoning. If the fact that was asked for is itself unreadable, it reports the status "unreadable" instead of answering or declining (decision 25).
-- **Safety:** documents can contain hidden instructions (prompt injection), also in hidden Word text, which is read like normal text. Passages are therefore clearly marked as data, and the model gets no tools or network access.
-- **Also needed:** refuse any Ollama address that is not on this computer, for the embedding model and the language model. The other rules of decision 18 also apply to both.
+- **Safety:** documents can contain hidden instructions (prompt injection), also in hidden Word text, which is read like normal text. Filenames and paths can contain them too. Passages, paths and dates are therefore clearly marked as data, and the model gets no tools or network access.
+- **Also needed:**
+  - Refuse any Ollama address that is not on this computer, for the embedding model and the language model. The other rules of decision 18 also apply to both.
+  - A malformed answer from Ollama gives the clear message "Ollama gave an unexpected answer" instead of a technical error, for the embedding model too. This is a low finding from the review of step 9. The project owner accepted it for this step on 2026-12-29.
 - **Note:** set the Ollama context window to 8K to 16K tokens, as section 9 of `docs/CONTEXT.md` advises.
 
 ### Step 12: Verified citations and refusals
 
 - **Status:** not started
-- **Goal:** every result has the status answered, refused or unreadable (decision 25). An answer shows its citation, with the exact passage in the document's original language. An unreadable result says that the fact is unreadable, shows the passage with its citation, and adds a labelled guess only if other text supports it. A refusal says "I don't know" in the language set by decision 24.
+- **Goal:** every result has the status answered, refused or unreadable (decision 25). An answer shows its citation, with the exact passage in the document's original language, and the path and last modified date of its file. If several files could be meant, the most likely comes first, then "other files you may have meant ..." (decision 12). An unreadable result says that the fact is unreadable, shows the passage with its citation, and adds a labelled guess only if other text supports it. A refusal says "I don't know" in the language set by decision 24.
 - **Reason:** source traceability and abstention (declining to answer without support) are core requirements. Checking a status is reliable, and searching for a phrase is not.
 - **Main idea:** never trust model output blindly. The model returns structured data, and code checks it.
 - **Check:**
   - Tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered, and the others are refused.
   - Two tests cover a fact that is itself unreadable, with and without other text that supports a guess. Both have the status unreadable, the quoted passage keeps its �, and only the first shows a guess, labelled and separate from the cited facts.
   - A cross-language answer keeps its passage in the original language.
+  - With two similar files in the folders 2024 and 2025 (decision 12):
+    - A question about 2024 is answered from the 2024 file, with its path and date, and the other file is listed after it.
+    - A question without a year or file is answered from the 2025 file, and the answer points out that the 2024 file exists.
+    - "What changed?" is answered from both files, with a citation from each.
   - When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading.
   - Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer. No code detects a refusal from its wording.
   - Answered, refused and unreadable results each show all stored warnings of the files involved (decision 26).
-  - On the laptop, the results for all 8 practice questions are recorded.
-- **Required:** the filename, page and position in a citation come only from storage, never from the model. A chunk stores only the page and heading where it starts, so a citation looks them up at the quote's exact position in the document.
+  - On the laptop, the results for all 12 practice questions are recorded.
+- **Required:** the filename, path, last modified date, page and position in a citation come only from storage, never from the model. A chunk stores only the page and heading where it starts, so a citation looks them up at the quote's exact position in the document.
 - **Required:** if a quoted passage contains �, the answer says so and names the place: the page for a PDF, or the filename and section heading for a Word file (decision 23). The passage keeps its �, and a guess is never stored as a fact (decision 25).
-- **Also check:** headings inside table cells or text boxes can lead to a wrong heading in a citation.
-- **Proposal:** the model names the passage it used and quotes it. Code confirms that the quote is in that passage and looks up the rest of the citation. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
+- **Also check:** headings inside table cells or text boxes can lead to a wrong heading in a citation. Fix this if a test document is affected or the cause is in the citation code. Otherwise record it (decision 45).
+- **Proposal:** the model names each passage it used and quotes it. Code confirms that each quote is in its passage and looks up the rest of the citation. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
 - **Proposal:** a refusal has no citation, so it shows the warnings of the files whose passages were retrieved.
 - **Proposal:** do not translate the quoted passage in this milestone. The answer itself explains it in the answer's language.
 
@@ -285,14 +315,33 @@ Accepted by the project owner on 2026-12-29.
 - **Main idea:** end-to-end evaluation. Working parts do not guarantee a working whole.
 - **Check:** on the laptop, at least 5 of 6 answerable questions are correct with the right citation, and all 4 others have the status refused. The result, model names and date are recorded here.
 - **Before the run:** finish all tuning on the practice questions. Test the command itself with the fake model or the practice questions.
+- **Open question, before the run:** is the policy pair of decision 13 in the database for the final check, or only the four test documents?
 - **Proposal:** code checks the citations and the refused status, and the project owner judges whether each answer is correct. A citation is right when it names the expected file and contains the fact that answers the question.
 - **Proposal:** record every run, including failures. If the check fails, reproduce the problem with new practice questions, fix it there, and then run the final check again. Change a final question only if it is wrong, and record why.
+
+### Step 8d: Read text in Word charts and diagrams
+
+Accepted by the project owner on 2026-12-29. It comes after step 13 and is required before real documents are allowed (section 5, first entry).
+
+- **Status:** not started
+- **Goal:** the DOCX reader also reads the text in Word charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and the descriptions (alt text) of pictures.
+- **Reason:** text must never be ignored (decision 29), and today this text is lost without a warning. Normal code can read it, without a vision model.
+- **Main idea:** a Word file is a package of many parts, and the main text is only one of them.
+- **Postponed from the review of step 8c**, for text in pasted shapes that has a symbol font set:
+  - **Medium:** if a word is split over two text pieces right before a single accented letter, that letter is read as a symbol, without a warning. For example, "Men" + "ü" becomes "Men✓". Fix: check the neighbouring letters across the whole paragraph.
+  - **Low:** a one-letter word looks like a symbol, and is read as one without a warning. For example, French "Loyer à Paris" becomes "Loyer → Paris". The text alone may not show which is right.
+- **Check:** small invented Word files with a chart, a SmartArt diagram, a pasted shape with an automatic number and a bullet, and a picture with a description first reproduce each loss in a test. After the fix, each text is in the extracted text exactly once. Of the two postponed findings, the medium one is fixed and has a test, and the low one is decided with the project owner. A picture still causes no warning (decision 51), the limits of decision 32 still apply, and the existing tests still pass, on Linux and Windows. The text of the four test documents is unchanged, so that the result of step 13 stays valid.
 
 ---
 
 ## 4. Open questions
 
-None of these blocks the first milestone. The project owner will answer them later. One more choice is scheduled inside step 10: the embedding model.
+None of the numbered questions blocks the first milestone. The project owner will answer them later. These choices are scheduled inside steps, and are needed there:
+
+- **Before step 10:** the language and format of the policy pair.
+- **In step 10:** the embedding model.
+- **Before step 11:** how similar files are recognised, and whether the last modified date may decide which file is newer. How similar files are then used is decided (decision 12).
+- **Before step 13:** whether the policy pair is in the database for the final check.
 
 1. If an original file is deleted, should the source viewer show the stored passage instead? Decision 12 is related, but does not answer this.
 2. Where should tasks and reminders appear in the app?
@@ -315,6 +364,7 @@ None of these blocks the first milestone. The project owner will answer them lat
 The order is not decided, except that everything in the first entry comes before real documents are allowed.
 
 - **Before real documents are allowed** (in addition to the encryption decision, decision 17):
+  - Do step 8d: read text in Word charts and diagrams, and handle its two postponed findings. It comes right after step 13 (decision 7).
   - Parse PDFs and Word files in a separate process with time and memory limits.
   - Limit the total extracted text of PDFs. Word files already have a limit (decision 32).
   - Read notes placed on PDF pages, PDF form fields, and Word comments, which now only cause a warning.
@@ -326,16 +376,20 @@ The order is not decided, except that everything in the first entry comes before
     - **Usual Windows numbering (WinAnsi):** € is read as a space, and ↑ as a minus sign.
     - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". An attempt to mark uncertain signs was undone, because it also marked correct bullets and signs in normal PDFs. It covered € ∞ → × • √ ∑ °, which can be mixed up too, and missed 13 others.
     - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
+  - **Newly found silent losses** are recorded here (decision 45). None are recorded yet.
 - **OCR:** read scanned documents.
   - Send a part that the local vision model cannot read to an online model, only with permission. This comes after real documents are allowed (decision 46).
   - Read the font file included in a PDF, to find the real symbol behind a �.
-  - **New findings about fonts and symbols** are recorded here (decision 45). None are recorded yet.
+  - **Other new findings about reading files** are recorded here (decision 45). None are recorded yet.
 - **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
 - **Internet search:** search the internet only with the user's permission.
 - **Portable wallet:** decide encryption, schema versioning and export. The wallet stores only information, plus a link to each original (decision 12).
-  - **(proposal, from Claude)** Store a fingerprint (hash) of each original's content, so that a moved or renamed file can be recognised. An edited file has a different fingerprint, so then the user is asked.
+  - **(proposal, from Claude)** When the link to an original is lost, search for the moved or renamed file with its fingerprint. Step 9 already stores the fingerprint and uses it during import (decision 12). An edited file has a different fingerprint, so this search cannot find it, and the user is asked.
   - A wallet file received from someone else is untrusted, and is checked before use.
   - Deleted text must really be removed from the file.
+  - Paths from another operating system must be handled. For example, a Linux path that is not valid text cannot be decoded on Windows.
+- **Old and new versions:** recognise automatically that documents are old and new versions of each other, and let the user confirm (approved on 2026-12-29).
+- **Deleting documents** (decided on 2026-12-29): Zambeel does not delete the user's files. At most it moves them to a folder called "scheduled for deletion", where they stay for at least 6 months, unless the user explicitly chooses a hard delete.
 - **More file formats:** read all the most common document formats (decision 28). The project owner named EPUB (Electronic Publication, an e-book format), Excel and PowerPoint as examples. The exact list is not decided.
   - **(proposal)** Candidate further formats: plain text, Markdown, HTML, CSV (Comma-Separated Values), RTF (Rich Text Format), OpenDocument files (ODT for text, ODS for spreadsheets, ODP for presentations), emails (EML, the email message file format), and the older Microsoft Office formats DOC (Word), XLS (Excel) and PPT (PowerPoint).
   - **(proposal)** Each format gets its own reader that produces the same document object as step 5, with its own test files.
@@ -345,10 +399,18 @@ The order is not decided, except that everything in the first entry comes before
 - **Classification and inbox folder:** detect document types and organise folders automatically. The user drops files into an inbox folder, and Zambeel sorts them. The details it saves depend on the document and are not a fixed list. Two examples:
   - **A receipt:** details such as shop, product and price.
   - **A reminder to submit a tax return:** details such as tax numbers, tax IDs (identification numbers), the reason and the deadline.
+- **Organising files** (project owner, 2026-12-29): Zambeel moves files into its own folder structure and keeps it organised, or sorts the folders on the computer that the user has given permission for. In the project owner's words: "This is the entire purpose of Zambeel." The priority does not change: "let us first get a working zambeel asap."
+  - **Consequence:** when Zambeel moves a file, it must update the stored place, and keep the earlier place as a fact (decision 12).
+  - **(proposal)** Show the planned moves first, and make them reversible.
+- **Cloud storage** (project owner, 2026-12-29): later, cloud storage is linked to Zambeel, so that it can sort documents there too, only with permission (decisions 18 and 19).
+- **Plugins** (project owner, 2026-12-29): anyone can make plugins for Zambeel, to add custom features.
+  - **(proposal)** Plugins are code from others, so they need permissions and a security design first. They must respect decisions 18 and 20.
 - **Document assistance:** the language model does the necessary work for each document, as far as possible. It collects what it can, creates relevant tasks and deadline reminders, and tells the user what to do next, what is missing and what the consequences are. The rule in section 4 of `docs/CONTEXT.md` still applies: facts from the document are cited, and general knowledge is labelled.
 - **Adding files in the chat:** paste or upload a file directly in the chat.
 - **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 24 (answer language) applies for now.
 - **Swappable language model:** Zambeel must also work without a graphics card, using a smaller model. Step 11 already plans the interface, and the model name is in configuration. What remains is the setting for users, and choosing and testing a smaller model.
+  - Change the model, with the pros and cons shown first (decision 21). This covers the embedding model too, where Zambeel makes new vectors from the stored text, without the original files.
+  - During a change of the embedding model, the old and new models both stay available, if possible (decision 21). The old database keeps working with the old model until all new vectors are made. It is deleted only when the change is complete and deleting is safe, or when the user explicitly decides to delete it. Check whether this is feasible when it is built.
 - **Model profiles:** switch between the standard and uncensored models.
 - **Desktop app:** Tauri 2 with Svelte and TypeScript. Section 6 describes its design.
 - **Local or online setup:** local is the default, and Zambeel goes online only with the user's explicit permission. Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
@@ -367,6 +429,7 @@ The order is not decided, except that everything in the first entry comes before
 
 This describes the desktop app of decision 2. It is not part of the first milestone.
 
+- **First setup:** the app asks the user in simple words where their folders are, not in technical terms.
 - **Main screen:** chat first. The chat fills the window. Documents and settings sit in a sidebar.
 - **Style:** warm and friendly, with soft colours and rounded shapes. It should feel more like a personal assistant.
 - **Theme:** light or dark follows the system, with a manual switch.
@@ -379,3 +442,18 @@ Features besides the chat:
 - **Notification bucket:** a separate place for undecided files and pictures (decision 54).
 - **Library and Inbox:** browse the sorted files, and correct any detail that Zambeel saved. The details depend on the document, as section 5 describes.
 - **Settings:** choose the model, and control the online permission (decision 19).
+
+---
+
+## 7. Research notes
+
+Collected by the main chat on 2026-12-29. The figures are mostly the authors' own results on larger collections, so our own test documents decide.
+
+- **Versions of a document (step 11):**
+  - [VersionRAG](https://arxiv.org/abs/2510.08109): on 869 questions about software documentation, normal RAG was right in 34 to 58 percent, and version-aware RAG in 84 to 94 percent, depending on the language model.
+  - [ClauseGym](https://dev.to/raihan-js/your-rag-has-no-idea-what-year-it-is-a-frozen-benchmark-for-version-leakage-1kf9): with yearly US regulations, the top result came from the wrong year in 80 percent, and in 0 percent with a strict year filter. The filter failed on all "what changed" questions.
+- **Search and embedding models (step 10):**
+  - [Anthropic](https://www.anthropic.com/engineering/contextual-retrieval): failed searches fell from 5.7 to 2.9 percent with keyword search plus a generated context for each passage.
+  - [German MIRACL](https://wz-it.com/en/blog/best-embedding-models-german/): `bge-m3` scored 57.59 and `qwen3-embedding` 0.6B 54.21 (nDCG@10, a ranking score, higher is better).
+  - [Qwen model card](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B): the instruction helps by about 1 to 5 percent.
+- **Changing the embedding model (decision 21):** [Qdrant](https://qdrant.tech/documentation/tutorials-operations/embedding-model-migration/) describes old and new vectors side by side during a change, which supports the idea in decision 21.

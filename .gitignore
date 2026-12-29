@@ -5,3 +5,7 @@ docs/THESIS.md
 .venv/
 __pycache__/
 dist/
+
+# Databases: they contain the text of imported documents
+*.db
+*.db-*
