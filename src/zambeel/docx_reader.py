@@ -1,6 +1,8 @@
 """Read DOCX files, including the parts that python-docx leaves out."""
 
+import re
 from collections.abc import Iterator
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
@@ -16,6 +18,7 @@ from zambeel.documents import (
     UnreadableFile,
     mark_unreadable,
 )
+from zambeel.numbering import Label, ListCounter, ListRules, get_font, is_on
 from zambeel.symbols import translate_symbols
 
 MEGABYTE = 1_000_000
@@ -23,6 +26,8 @@ BLOCK_SIZE = MEGABYTE
 MAX_UNPACKED_SIZE = 1_000 * MEGABYTE
 # Text needs far more memory once it is read, so it has a lower limit.
 MAX_UNPACKED_TEXT_SIZE = 50 * MEGABYTE
+# List numbers are not part of the file, so they can make its text much longer.
+MAX_TEXT_LENGTH = 50_000_000
 # How many styles can be based on each other.
 MAX_LINKED_STYLES = 50
 # How PNG, JPEG, GIF, EMF and TIFF pictures start. Text never starts like this.
@@ -33,6 +38,15 @@ PARAGRAPH, TABLE, ROW, CELL = qn("w:p"), qn("w:tbl"), qn("w:tr"), qn("w:tc")
 TEXT_BOX = qn("w:txbxContent")
 MATH = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 MATH_TEXT = f"{MATH}t"
+# Shapes pasted from PowerPoint or Excel store their text in another way.
+DRAWING = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+SHAPE_TEXT = f"{DRAWING}txBody"
+SHAPE_PARAGRAPH = f"{DRAWING}p"
+# A sign that stands alone, such as "à", and not a letter in "Kündigung". Signs
+# such as "§" are left out, because they also stand alone in normal text.
+LONE_SIGN = re.compile(
+    r"(?<![^\W\d_])[\xa8\xc0-\xd6\xd8-\xf6\xf8-\xff](?![^\W\d_])|[\uf000-\uf0ff]"
+)
 FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 
 NOTE_KINDS = {
@@ -56,7 +70,6 @@ WARNINGS = {
         qn("w:cellIns"),
         qn("w:cellDel"),
     ],
-    "contains automatic numbers or bullets that were not read": [qn("w:numPr")],
     "contains comments that were not read": [qn("w:commentReference")],
     "contains an embedded document that was not read": [qn("w:altChunk")],
     "contains old selection lists or formulas that may be incomplete": [
@@ -64,6 +77,9 @@ WARNINGS = {
         f"{MATH}oMath",
     ],
 }
+# Bullets that say something, because a checklist can use them. All other
+# bullets only decorate the text.
+BOXES_AND_TICKS = set("☐☑☒□■❑❒✓✔✕✖✗✘✅❌")
 # Deleted text, settings, and second copies of text boxes for old programs.
 SKIPPED = {
     qn("w:del"),
@@ -89,12 +105,15 @@ def read_docx(path: Path) -> Document:
         for note in root
     }
     styles = Styles(file.styles.element.style_lst)
-    body = TextCollector(styles, notes)
+    rules = ListRules(parts.pop("numbering"), styles)
+    shared = Shared(styles, notes)
+    body = TextCollector(shared, ListCounter(rules))
 
     # Headers and footers come first, so that they get no wrong heading.
     seen = set()
     for root in parts["header"] + parts["footer"]:
-        collector = TextCollector(styles, notes)
+        # Each one counts from the start, so that equal ones stay equal.
+        collector = TextCollector(shared, ListCounter(rules))
         collector.read_blocks(root)
         lines = tuple(collector.lines)
         if lines not in seen:
@@ -103,17 +122,23 @@ def read_docx(path: Path) -> Document:
                 body.add_line(line)
     body.read_blocks(file.element.body)
 
-    # Numbers can also come from a style, such as a numbered heading.
     roots = [file.element, *(root for group in parts.values() for root in group)]
-    roots += styles.used.values()
     warnings = [
         warning
         for warning, tags in WARNINGS.items()
         if any(next(root.iter(*tags), None) is not None for root in roots)
     ]
+    if any(has_number_fields(root) for root in roots):
+        warnings.append("contains numbers from old Word fields that were not read")
     if styles.too_many_parents:
         warnings.append("contains too many linked styles, some were ignored")
     text = "".join(line + "\n" for line in body.lines)
+    if rules.has_uncertain:
+        warnings.append("contains automatic numbers that may differ from Word")
+    if rules.has_unknown:
+        warnings.append(
+            f"contains automatic numbers that are not known, marked with {UNREADABLE}"
+        )
     if UNREADABLE in text:
         warnings.append(f"contains unreadable characters, marked with {UNREADABLE}")
     return Document(
@@ -156,8 +181,9 @@ def unpack_safely(path: Path) -> BytesIO:
 
 
 def load_parts(file) -> dict[str, list]:
-    """Return the content of the headers, footers and notes."""
-    parts = {"header": [], "footer": [], "footnotes": [], "endnotes": []}
+    """Return the content of the headers, footers, notes and list rules."""
+    kinds = ("header", "footer", "footnotes", "endnotes", "numbering")
+    parts = {kind: [] for kind in kinds}
     loaded = set()
     for relation in file.part.rels.values():
         kind = relation.reltype.rsplit("/", 1)[-1]
@@ -171,14 +197,33 @@ def load_parts(file) -> dict[str, list]:
     return parts
 
 
+def has_number_fields(root) -> bool:
+    """Say if there are fields for which Word stores no number."""
+    # Word can split the name of a field into several pieces.
+    names = [piece.text or "" for piece in root.iter(qn("w:instrText"))]
+    simple = [field.get(qn("w:instr"), "") for field in root.iter(qn("w:fldSimple"))]
+    fields = "".join(names).upper() + " ".join(simple).upper()
+    return "LISTNUM" in fields or "AUTONUM" in fields
+
+
 class Styles:
     """The styles of a document. A style can be based on another one."""
 
     def __init__(self, styles: list):
         self.by_id = {style.styleId: style for style in styles}
-        self.used = {}
         self.too_many_parents = False
+        # Paragraphs without a style of their own have this one.
+        self.default_id = next(
+            (
+                style.styleId
+                for style in styles
+                if style.get(qn("w:type")) == "paragraph"
+                and style.get(qn("w:default")) in ("1", "true", "on")
+            ),
+            None,
+        )
         self.parents = {}
+        self.hidden = {}
         self.fonts = {}
 
     def with_parents(self, style_id: str | None) -> list:
@@ -200,6 +245,14 @@ class Styles:
         self.parents[style_id] = styles
         return styles
 
+    def is_hidden(self, style_id: str | None) -> bool:
+        """Say if a style hides its paragraphs."""
+        if style_id not in self.hidden:
+            settings = (find_vanish(style) for style in self.with_parents(style_id))
+            setting = next((found for found in settings if found is not None), None)
+            self.hidden[style_id] = is_on(setting)
+        return self.hidden[style_id]
+
     def find_fonts(self, own_style: str | None, style_id: str | None) -> tuple:
         """Return the fonts of a run's own style and its paragraph's style."""
         key = (own_style, style_id)
@@ -209,12 +262,41 @@ class Styles:
         return self.fonts[key]
 
 
+@dataclass
+class Shared:
+    """What all parts of a document have in common."""
+
+    styles: Styles
+    notes: dict
+    text_length: int = 0
+
+    def add_length(self, text: str) -> None:
+        self.text_length += len(text)
+        if self.text_length > MAX_TEXT_LENGTH:
+            raise UnreadableFile("it contains too much text")
+
+
 class TextCollector:
     """Collects the lines and headings of one part of a document."""
 
-    def __init__(self, styles: Styles, notes: dict):
-        self.styles = styles
-        self.notes = notes
+    def __init__(
+        self,
+        shared: Shared,
+        counter: ListCounter,
+        extras_counter: ListCounter | None = None,
+    ):
+        self.shared = shared
+        self.styles = shared.styles
+        self.notes = shared.notes
+        self.counter = counter
+        # Text boxes and notes must not change the numbers of the main text.
+        self.extras_counter = extras_counter or ListCounter(counter.rules)
+        # If true, the next paragraph belongs to the previous one.
+        self.continues = False
+        # The same, but the next paragraph is the first one of a table.
+        self.continues_in_table = False
+        self.is_cell = False
+        self.is_merged_cell = False
         self.lines = []
         self.headings = []
         self.length = 0
@@ -225,24 +307,113 @@ class TextCollector:
 
     def read_blocks(self, element) -> None:
         """Read all paragraphs and tables inside this element."""
-        for child in find_all(element, {PARAGRAPH, TABLE}):
+        for child in find_all(element, {PARAGRAPH, TABLE, SHAPE_PARAGRAPH}):
             if child.tag == PARAGRAPH:
                 self.read_paragraph(child)
+            elif child.tag == SHAPE_PARAGRAPH:
+                self.read_shape_paragraph(child)
             else:
                 self.read_table(child)
 
     def read_paragraph(self, paragraph) -> None:
         extras = []
         style_id = get_style(paragraph, "w:pPr", "w:pStyle")
+        if style_id not in self.styles.by_id:
+            style_id = self.styles.default_id
         pieces = self.read_text(paragraph, extras, style_id)
         text = mark_unreadable("".join(pieces)).strip()
+        label = self.read_label(paragraph, style_id, text)
+        self.shared.add_length(label + text)
         if text:
+            if label:
+                text = f"{label} {text}"
             if self.is_heading(style_id):
                 self.headings.append(Heading(" ".join(text.split()), self.length))
             self.add_line(text)
+        elif label and label != "•" and self.is_cell:
+            # Some tables have a column with only automatic numbers.
+            self.add_line(label)
         # Text boxes and notes follow the paragraph that they belong to.
+        main = self.counter, self.continues
+        self.counter, self.continues = self.extras_counter, False
         for extra in extras:
             self.read_blocks(extra)
+        self.counter, self.continues = main
+
+    def read_shape_paragraph(self, paragraph) -> None:
+        pieces = []
+        for piece in paragraph.iter(f"{DRAWING}t", f"{DRAWING}br"):
+            if piece.tag == f"{DRAWING}br":
+                pieces.append("\n")
+                continue
+            text = translate_symbols(piece.text or "", get_shape_font(piece, "latin"))
+            symbol_font = get_shape_font(piece, "sym")
+            pieces.append(
+                LONE_SIGN.sub(
+                    lambda sign, font=symbol_font: translate_symbols(sign[0], font),
+                    text,
+                )
+            )
+        text = mark_unreadable("".join(pieces)).strip()
+        self.shared.add_length(text)
+        if text:
+            self.add_line(text)
+
+    def read_label(self, paragraph, style_id: str | None, text: str) -> str:
+        """Return the number or bullet that Word shows before a paragraph."""
+        if self.is_part_of_another(paragraph, text):
+            return ""
+        continues, self.continues_in_table = self.continues_in_table, False
+        if self.is_merged_cell or continues:
+            # LibreOffice does not count these, but Word may.
+            self.counter.warn_if_numbered(paragraph, style_id)
+            return ""
+        if self.is_hidden(paragraph, style_id):
+            # LibreOffice counts these, but Word may not.
+            self.counter.warn_if_numbered(paragraph, style_id)
+        label = self.counter.next_label(paragraph, style_id)
+        if label is None:
+            return ""
+        if label.text is None:
+            # An empty paragraph outside a table adds no text, and so no mark.
+            if text or self.is_cell:
+                self.counter.rules.has_unknown = True
+            return UNREADABLE
+        return self.translate_label(label, paragraph, style_id)
+
+    def is_hidden(self, paragraph, style_id: str | None) -> bool:
+        settings = paragraph.find(qn("w:pPr"))
+        setting = None if settings is None else find_vanish(settings)
+        return self.styles.is_hidden(style_id) if setting is None else is_on(setting)
+
+    def is_part_of_another(self, paragraph, text: str) -> bool:
+        """Say if tracked changes delete this paragraph, or join it to the last."""
+        end = f"{qn('w:pPr')}/{qn('w:rPr')}/"
+        has_no_end = any(
+            paragraph.find(end + qn(tag)) is not None for tag in ("w:del", "w:moveFrom")
+        )
+        if has_no_end and not text:
+            return True
+        # Without its end, a paragraph becomes one with the next paragraph.
+        continues, self.continues = self.continues, has_no_end
+        return continues
+
+    def translate_label(self, label: Label, paragraph, style_id: str | None) -> str:
+        settings = paragraph.find(qn("w:pPr"))
+        places = [] if settings is None else [settings]
+        fonts = self.styles.find_fonts(None, style_id)
+        basic, other = (
+            own or get_font(places, kind) or font
+            for own, kind, font in zip(
+                label.level.fonts, ("ascii", "hAnsi"), fonts, strict=True
+            )
+        )
+        text = mark_unreadable(translate_text(label.text, basic, other)).strip()
+        # A bullet of several characters can be a word, such as "Note:".
+        is_plain = len(text) == 1 and text != UNREADABLE
+        if label.level.kind == "bullet" and is_plain and text not in BOXES_AND_TICKS:
+            return "•"
+        return text
 
     def read_text(
         self, element, extras: list, style_id: str | None, fonts: tuple = (None, None)
@@ -265,7 +436,7 @@ class TextCollector:
                 yield read_symbol(child)
             elif child.tag == qn("w:checkBox"):
                 yield read_checkbox(child)
-            elif child.tag == TEXT_BOX:
+            elif child.tag in (TEXT_BOX, SHAPE_TEXT):
                 extras.append(child)
             elif child.tag in NOTE_KINDS:
                 # Taking the note out means that it cannot be read twice.
@@ -278,8 +449,6 @@ class TextCollector:
 
     def is_heading(self, style_id: str | None) -> bool:
         styles = self.styles.with_parents(style_id)
-        # A numbered paragraph can have its numbering from any of these.
-        self.styles.used.update((style.styleId, style) for style in styles)
         name = styles[0].name_val or "" if styles else ""
         return name.lower().startswith(("heading", "title"))
 
@@ -290,6 +459,7 @@ class TextCollector:
         return get_font([run], "ascii") or basic, get_font([run], "hAnsi") or other
 
     def read_table(self, table) -> None:
+        rows = []
         for row in find_all(table, {ROW}):
             if row.find(f"{qn('w:trPr')}/{qn('w:del')}") is not None:
                 continue
@@ -298,18 +468,47 @@ class TextCollector:
                 for cell in find_all(row, {CELL})
                 if cell.find(f"{qn('w:tcPr')}/{qn('w:cellDel')}") is None
             ]
+            if cells:
+                rows.append(cells)
+        if not rows:
+            # A completely deleted table no longer separates two paragraphs.
+            return
+        self.continues_in_table |= self.continues
+        self.continues = False
+        for cells in rows:
             if len(cells) == 1:
                 # Such tables are often only a frame around normal text.
+                outside = self.is_cell, self.is_merged_cell
+                self.is_cell = True
+                self.is_merged_cell |= is_merged(cells[0])
                 self.read_blocks(cells[0])
+                self.is_cell, self.is_merged_cell = outside
+                self.continues = False
                 continue
             texts = [self.read_cell(cell) for cell in cells]
             if any(texts):
                 self.add_line(" | ".join(texts))
+        self.continues_in_table = False
 
     def read_cell(self, cell) -> str:
-        collector = TextCollector(self.styles, self.notes)
+        collector = TextCollector(self.shared, self.counter, self.extras_counter)
+        collector.is_cell = True
+        collector.continues_in_table = self.continues_in_table
+        self.continues_in_table = False
+        collector.is_merged_cell = self.is_merged_cell or is_merged(cell)
         collector.read_blocks(cell)
         return " ".join(" ".join(collector.lines).split())
+
+
+def find_vanish(element):
+    """Return the setting that hides text, of a style or the end of a paragraph."""
+    return element.find(f"{qn('w:rPr')}/{qn('w:vanish')}")
+
+
+def is_merged(cell) -> bool:
+    """Say if a cell is hidden, because the cell above covers it."""
+    merge = cell.find(f"{qn('w:tcPr')}/{qn('w:vMerge')}")
+    return merge is not None and merge.get(qn("w:val")) != "restart"
 
 
 def get_style(element, settings: str, name: str) -> str | None:
@@ -318,17 +517,10 @@ def get_style(element, settings: str, name: str) -> str | None:
     return None if style is None else style.get(qn("w:val"))
 
 
-def get_font(elements: list, kind: str) -> str | None:
-    """Return the first font that is set in these runs or styles."""
-    for element in elements:
-        fonts = element.find(f"{qn('w:rPr')}/{qn('w:rFonts')}")
-        if fonts is not None:
-            # A font of the document's theme counts before a named one.
-            theme = fonts.get(qn(f"w:{kind}Theme"))
-            font = theme or fonts.get(qn(f"w:{kind}"))
-            if font:
-                return font
-    return None
+def get_shape_font(piece, kind: str) -> str | None:
+    """Return the normal or the symbol font of text in a pasted shape."""
+    font = piece.getparent().find(f"{DRAWING}rPr/{DRAWING}{kind}")
+    return None if font is None else font.get("typeface")
 
 
 def translate_text(text: str, basic_font: str | None, other_font: str | None) -> str:
