@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 8 are done. The next step is step 8b.
+**Current status:** steps 1 to 8 are done. Step 8b is in progress.
 
 Anything marked **(proposal)** was suggested by the planner and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -88,6 +88,30 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | 39 | The main chat writes the code, without a builder agent. The reviewer agent runs before every commit with code. The compliance agent also runs when a commit adds a package, AI (Artificial Intelligence) model, test document or network code. Findings are shown to the project owner before the commit. High findings are fixed first, and postponed ones are recorded in this plan. | This saves tokens, while the code is still checked by an agent that did not write it. |
 | 40 | A new step 8b, "Read files safely and completely", comes before step 9. | The review of steps 5 to 8 found that some DOCX text is silently lost. |
 | 41 | Zambeel refuses embedding models that Ollama runs on other servers, and does not use proxies or redirects to reach Ollama. | Text must not leave the computer. |
+
+### Made by the project owner on 2026-12-29
+
+| # | Decision | Reason |
+|---|---|---|
+| 42 | Step 8b stays one pull request. | Speed up the work. |
+| 43 | In Word files, tracked changes are read as if accepted, with a warning. Footnotes, endnotes and text boxes are read, and each different header and footer once. | Not stated. |
+| 44 | Unreadable characters are never dropped silently. Each group is marked with � (U+FFFD), with a warning, and OCR (Optical Character Recognition) recovers the meaning later. | They may have a meaning, and the context must not be lost. |
+| 45 | The limits are 500 MB (megabytes) per file, 1 GB (gigabyte) unpacked for a Word file, of which 50 MB for everything except pictures, and 5,000 pages per PDF. A file over a limit is refused, never cut. The limits do not apply to Excel, which gets its own. | Not stated. Context: 48 MB of Word text needed 861 MB of memory. |
+| 46 | Before every fix, Claude explains the options and asks the project owner. | The most convenient fix is not always the right one. |
+| 47 | The language model may guess an unreadable part (�), but must clearly say that it is a guess and give its reasoning. | Not stated. |
+| 48 | Letters formatted in an old symbol font in Word files are handled in step 8b. Common symbols are translated, and the others are marked with �, with a warning. | Not stated. |
+| 49 | Automatic numbers in Word files are read before the import command, in a new step 8c. | Every import is complete from the start. |
+| 50 | For an unreadable place in a Word file, an answer names the filename and the section heading. | Not stated. Context: Word files have no page numbers (decision 3). |
+| 51 | If the fact that was asked for is itself unreadable, the result has a third status, such as "unreadable", neither answered nor refused. Zambeel says that the fact is unreadable, shows the passage, and adds a labelled guess only if other text supports it. The quoted passage keeps its �, the guess is shown separately from the cited facts, and a guess is never stored as a fact. This limits decision 47. | Always refusing hides that the right place was found, and a normal answer can make a guess look like a fact. |
+| 52 | Symbol fonts in PDFs are handled like in Word files, in step 8b: common symbols are translated, and the others are marked with �, with a warning. | Not stated. Context: an empty box in Wingdings was read as the letter "o". |
+| 53 | The third status of decision 51 is called "unreadable". | Not stated. |
+| 54 | If PDFium (the library behind pypdfium2) drops a symbol that stands alone in a symbol font that the PDF does not include, Zambeel puts � in its place, with a warning, in step 8b. | Not stated. Context: a box in front of "Pets allowed" disappeared without a sign. |
+| 55 | A symbol is marked with � instead of translated when its meaning is not certain: if PDFium does not know it and the PDF includes the font, or if PDFium may have confused it with a normal sign. For SymbolMT in PDFs, this is only partly met until decision 59 is carried out. | A false ticked box is worse than a mark. |
+| 56 | A mark is placed next to the closest text on its line, and a line with only � is never a heading. An invisible space in a symbol font may get an unnecessary mark. | Not stated for the first two rules. For the third: nothing is lost this way. |
+| 57 | There are limits against files that would take very long: 1,000 dropped symbols per PDF page, and 50 styles based on each other in Word files, with a warning above that. Above the first limit, the page gets a single � and the page warning. Above the second, the remaining styles are ignored, with a warning. | Such files would take very long. |
+| 58 | The two silent losses in the OCR entry of section 5 (a missing character in a normal font, and the euro sign in SymbolMT) must be solved before real documents are allowed. | Not stated. |
+| 59 | Before real documents are allowed, a separate step uses pypdf (a pure Python PDF library, BSD-3-Clause) to find out whether a PDF states the meaning of its symbols, and which character numbering its font uses. Then only uncertain signs are marked with �. Until then, only the test documents are used, and none of them uses the font SymbolMT. pypdf is chosen but untested, and adding it needs the compliance agent. This completes decision 55 for SymbolMT, and solves the euro sign of decision 58. | PDFium returns a sign, but does not say whether the PDF stated it or PDFium guessed it. Context: an attempt to mark eight uncertain SymbolMT signs now was undone, because it also marked correct bullets and signs in normal PDFs. |
+| 60 | The part of OCR that finds missing characters in normal fonts comes before real documents are allowed. The order of the other later milestones, including the rest of OCR, stays undecided. | Decision 58 requires this loss to be solved before real documents, and OCR is the planned solution. |
 
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
@@ -194,21 +218,37 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 It is named 8b so that the later step numbers stay valid (decision 40).
 
-- **Status:** not started
+- **Status:** in progress
 - **Goal:** fix the findings below in the PDF and DOCX readers of step 5.
 - **Reason:** text that is lost silently can never be found or cited, and a damaged or harmful file must not crash Zambeel.
 - **Main idea:** never trust input files, and never lose text silently.
 - **Findings, tested** (reproduced by the main chat):
-  - DOCX tracked insertions, content controls and tables inside table cells are silently lost.
+  - DOCX tracked insertions, content controls and tables inside table cells are silently lost. Tracked changes are read as if accepted, with a warning (decision 43).
   - Merged DOCX cells are repeated, and 1,500 vertically merged rows crash with a `RecursionError`.
   - Damaged files give unclear errors. For example, a damaged DOCX is reported as "not found".
 - **Findings, reported** (by the reviewer agent, to be reproduced with a test before fixing):
-  - DOCX headers, footers, footnotes and text boxes are not read. Read them, or warn.
-  - Small files can use up the memory, such as a ZIP bomb (a small file that unpacks to a huge size) or a huge `gridSpan` (the number of columns a DOCX cell covers). Set limits for file size, unpacked size and pages.
+  - DOCX headers, footers, footnotes, endnotes and text boxes are not read. Read them (decision 43).
+  - Unreadable characters must be marked with �, with a warning (decision 44).
+  - Letters formatted in an old symbol font in Word files and PDFs are read as normal letters, without a warning. For example, an empty box in Wingdings was read as the letter "o". Translate common symbols, and mark the others with �, with a warning (decisions 48 and 52).
+  - PDFium drops a symbol that stands alone in a symbol font that the PDF does not include. For example, a box in front of "Pets allowed" disappeared without a sign. Put � in its place, with a warning (decision 54).
+  - Small files can use up the memory, such as a ZIP bomb (a small file that unpacks to a huge size) or a huge `gridSpan` (the number of columns a DOCX cell covers). Refuse files over the limits of decision 45.
   - Password-protected files, and DOCX files without a default paragraph style, are not handled properly.
   - Scanned pages in an otherwise digital PDF are skipped without a warning.
   - PDF heading detection may use a wrong character index after some special characters.
-- **Check:** each finding has a small invented file or a test, and the existing passage tests still pass, on Linux and Windows.
+- **Check:** each finding and each limit of decision 45 has a small invented file or a test, and the existing passage tests still pass, on Linux and Windows.
+- **Before the commit:** the reviewer agent runs a third time, on the final code.
+- **Note:** the tests for dropped symbols may behave differently on Windows, which has Wingdings installed. The project owner decided to look at the Windows run on GitHub Actions first.
+
+### Step 8c: Read automatic numbers in Word files
+
+It comes before step 9, so that every import is complete from the start (decision 49).
+
+- **Status:** not started
+- **Goal:** the DOCX reader adds the numbers that Word creates itself to the extracted text.
+- **Reason:** Word can create clause numbers itself, and the reader only warns that they are missing. In both DOCX test documents, the numbers of the clauses below the section headings are missing, such as the second clause of section 9. "§ 8" is not an example: it is typed text in a PDF and is already read. Decision 38 asks questions about exact details.
+- **Main idea:** a file can store a rule instead of the text that a person sees.
+- **Check:** the clause numbers of both DOCX test documents are in the extracted text and match the HTML sources, and the existing passage tests still pass.
+- **Note:** in the HTML sources of both documents, the section numbers (such as "10 Cancellation") are typed text and are already read. The numbers of the clauses below them come from numbered lists (`<ol>`, some with a `start` value), so the check must work them out from those lists.
 
 ### Step 9: The import command
 
@@ -223,6 +263,7 @@ It is named 8b so that the later step numbers stay valid (decision 40).
   - Filenames that are not valid text are handled.
   - The database stays out of Git.
   - Control characters are removed from untrusted text before it is printed.
+  - The warnings of an imported document are printed, because storage does not save them.
 - **Proposal:** each of these points gets its own test, except the Git rule, which is checked once with `git check-ignore`.
 
 ### Step 10: Search, and compare the embedding models
@@ -244,19 +285,23 @@ It is named 8b so that the later step numbers stay valid (decision 40).
 - **Goal:** `zambeel ask "<question>"` sends the question and the retrieved chunks to a language model behind an interface, and answers in the language set by decision 17, whatever language the passages are in. There is an Ollama version and a fake. The model name comes from configuration.
 - **Reason:** this is the second half of the milestone.
 - **Main idea:** RAG (Retrieval-Augmented Generation). The model answers from passages it is given, not from memory.
-- **Check:** a test with the fake confirms that the prompt holds the question, the passages, and the instructions to use only those passages and to follow decision 17. On the laptop, `qwen3.5:9b` answers in the right language for an English question, a German question, a cross-language question in each direction, and an English question that explicitly asks for a German answer.
+- **Check:** a test with the fake confirms that the prompt holds the question, the passages, and the instructions to use only those passages and to follow decision 17. It also confirms that the prompt contains the rule about unreadable characters (decisions 47 and 51). On the laptop, `qwen3.5:9b` answers in the right language for an English question, a German question, a cross-language question in each direction, and an English question that explicitly asks for a German answer.
 - **Note:** set the Ollama context window to 8K to 16K tokens, as section 9 of `docs/CONTEXT.md` advises.
-- **Safety:** documents can contain hidden instructions (prompt injection). Passages are therefore clearly marked as data, and the model gets no tools or network access. Decision 41 applies to the language model too.
+- **Safety:** documents can contain hidden instructions (prompt injection). Passages are therefore clearly marked as data, and the model gets no tools or network access. Decision 41 applies to the language model too. Hidden Word text is read like normal text, so it can contain hidden instructions.
+- **Unreadable characters:** the model is told that � means unreadable (decision 44). It may guess the missing part only if other text supports the guess, and must clearly say that it is a guess and give its reasoning (decisions 47 and 51). If the fact that was asked for is itself unreadable, it reports the status "unreadable" instead of answering or declining (decision 53).
 - **Also needed (from the compliance check):** refuse any Ollama address that is not on this computer, for the embedding model and the language model.
 
 ### Step 12: Verified citations and refusals
 
 - **Status:** not started
-- **Goal:** every result has a status, answered or refused. An answer shows its citation, with the exact passage in the document's original language. A refusal says "I don't know" in the language set by decision 17.
+- **Goal:** every result has a status: answered, refused or unreadable (decisions 51 and 53). An answer shows its citation, with the exact passage in the document's original language. An unreadable result says that the fact is unreadable, shows the passage with its citation, and adds a labelled guess only if other text supports it. A refusal says "I don't know" in the language set by decision 17.
 - **Reason:** source traceability and abstention (declining to answer without support) are core requirements. Checking a status is reliable, and searching for a phrase is not.
 - **Main idea:** never trust model output blindly. The model returns structured data, and code checks it.
-- **Check:** tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered. A cross-language answer keeps its passage in the original language. When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading. Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer, and no code detects a refusal from its wording. On the laptop, the results for all 8 practice questions are recorded.
+- **Check:** tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered, and the others are refused. Two more tests cover a fact that is itself unreadable, with and without other text that supports a guess. Both have the status unreadable, the quoted passage keeps its �, and only the first shows a guess, labelled and separate from the cited facts. A cross-language answer keeps its passage in the original language. When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading. Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer, and no code detects a refusal from its wording. On the laptop, the results for all 8 practice questions are recorded.
 - **Required:** the filename, page and position in a citation come only from storage, never from the model.
+- **Required:** if a quoted passage contains �, the answer says so and names the place: the page for a PDF, or the filename and section heading for a Word file (decision 50).
+- **Required:** the quoted passage keeps its �, the guess is shown separately from the cited facts, and a guess is never stored as a fact (decision 51).
+- **Also check:** headings inside table cells or text boxes can lead to a wrong heading in a citation.
 - **Proposal:** the model names the passage it used and quotes it. Code confirms that the quote is in that passage and looks up the rest of the citation. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
 - **Proposal:** do not translate the quoted passage in this milestone. The answer itself explains it in the answer's language.
 - **Note:** a chunk stores only the page and heading where it starts. A citation must therefore look up the page and heading at the quote's exact position in the document.
@@ -303,9 +348,16 @@ One choice is scheduled inside a step: the embedding model (step 10).
 
 ## 5. Later milestones
 
-The order is not decided.
+The order is not decided, except that everything in the first entry, including one part of OCR (decision 60), comes before real documents are allowed.
 
-- **Before real documents are allowed:** parse PDFs in a separate process with time and memory limits. This comes in addition to the encryption decision (decision 13).
+- **Before real documents are allowed:** parse PDFs and Word files in a separate process with time and memory limits. This comes in addition to the encryption decision (decision 13). Also needed:
+  - Limit the total extracted text.
+  - Read notes placed on PDF pages, PDF form fields, and Word comments, which now only cause a warning.
+  - Build the part of OCR that finds missing characters in normal fonts, listed under OCR in this section (decisions 58 and 60).
+  - In a separate step, use pypdf to mark only the uncertain signs in PDFs (decision 59, which completes decision 55). Known mix-ups in the font SymbolMT, when the PDF does not state its symbols:
+    - **Usual Windows numbering (WinAnsi):** € is read as a space (decision 58), and ↑ as a minus sign.
+    - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". 13 were found that the undone fix did not cover. The signs that it covered (€ ∞ → × • √ ∑ °) can be mixed up too.
+    - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
 - **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
 - **Internet search:** search the internet only with the user's permission.
 - **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision. The wallet stores only information, plus a link to each original. If a link is lost, Zambeel searches other possible sources or asks the user (decision 29).
@@ -316,7 +368,12 @@ The order is not decided.
   - **(proposal)** Candidate further formats: plain text, Markdown, HTML (HyperText Markup Language), CSV (Comma-Separated Values), RTF (Rich Text Format), OpenDocument files (ODT for text, ODS for spreadsheets, ODP for presentations), emails (EML, the email message file format), and the older Microsoft Office formats DOC (Word), XLS (Excel) and PPT (PowerPoint).
   - **(proposal)** Each format gets its own reader that produces the same document object as step 5, with its own test files.
   - **(proposal)** The document object will need places other than pages and headings, such as slide numbers, or sheet names and rows. Spreadsheet rows must keep their column titles.
-- **OCR (Optical Character Recognition):** read scanned documents.
+  - Excel files of over 400 MB must work. They are read row by row, with their own limits (decision 45).
+  - **(proposal)** Large tables may need direct database queries instead of one vector per row.
+- **OCR (Optical Character Recognition):** read scanned documents, and pages with unreadable characters (decision 44). Two silent losses are known (decision 58):
+  - A missing character in a normal font looks the same as an invisible space. It can only be found by comparing the text with the visible page. This part of OCR comes before real documents are allowed (decision 60).
+  - In one kind of Symbol font (SymbolMT without a Unicode table), PDFium turns the euro sign into a space. This is solved with pypdf, not OCR (decision 59).
+  - Also planned here: read the font file included in a PDF, to find the real symbol behind a � (decision 55).
 - **Classification and inbox folder:** detect document types and organise folders automatically. The user drops files into an inbox folder, and Zambeel sorts them. The details it saves depend on the document and are not a fixed list. Two examples:
   - **A receipt:** details such as shop, product and price.
   - **A reminder to submit a tax return:** details such as tax numbers, tax IDs (identification numbers), the reason and the deadline.
