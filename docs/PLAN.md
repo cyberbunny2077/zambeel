@@ -112,6 +112,10 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 | 58 | The two silent losses in the OCR entry of section 5 (a missing character in a normal font, and the euro sign in SymbolMT) must be solved before real documents are allowed. | Not stated. |
 | 59 | Before real documents are allowed, a separate step uses pypdf (a pure Python PDF library, BSD-3-Clause) to find out whether a PDF states the meaning of its symbols, and which character numbering its font uses. Then only uncertain signs are marked with �. Until then, only the test documents are used, and none of them uses the font SymbolMT. pypdf is chosen but untested, and adding it needs the compliance agent. This completes decision 55 for SymbolMT, and solves the euro sign of decision 58. | PDFium returns a sign, but does not say whether the PDF stated it or PDFium guessed it. Context: an attempt to mark eight uncertain SymbolMT signs now was undone, because it also marked correct bullets and signs in normal PDFs. |
 | 60 | The part of OCR that finds missing characters in normal fonts comes before real documents are allowed. The order of the other later milestones, including the rest of OCR, stays undecided. | Decision 58 requires this loss to be solved before real documents, and OCR is the planned solution. |
+| 61 | The tests for unusual files hide the installed fonts. One extra test, only on Windows, reads the box with the real font. | Both systems then check the same case. |
+| 62 | In PDFs, a space in a symbol font of which PDFium gives only the number (32) stays marked with � until the pypdf step (decision 59), which should read it as a space where that is certain. This fits decisions 44 and 56. | A PDF can use number 32 for another symbol, and a test showed that reading it as a space lost that symbol without a warning. |
+| 63 | In Word files, U+F020 in a symbol font is read as a space. | Not stated. |
+| 64 | If conflicts remain after testing with pypdf, Zambeel uses the most expected reading, which it infers itself. How this fits decisions 44, 47, 51 and 55 is open (section 4, question 9). | In the project owner's words: "If we still face conflicts, then we go with what is most expected. We will let Zambeel infer that, it should be smart enough." |
 
 ### Carried over from `docs/CONTEXT.md`, section 8 (dated December 2026, no exact day)
 
@@ -237,7 +241,10 @@ It is named 8b so that the later step numbers stay valid (decision 40).
   - PDF heading detection may use a wrong character index after some special characters.
 - **Check:** each finding and each limit of decision 45 has a small invented file or a test, and the existing passage tests still pass, on Linux and Windows.
 - **Before the commit:** the reviewer agent runs a third time, on the final code.
-- **Note:** the tests for dropped symbols may behave differently on Windows, which has Wingdings installed. The project owner decided to look at the Windows run on GitHub Actions first.
+- **Windows result:** in GitHub Actions run 52431662431 (commit e735f5e), Linux passed. On Windows, 181 tests passed and 18 failed:
+  - 16 failed because Windows has the font Wingdings, so the ticked box was read correctly (☑) where the tests expected �.
+  - 2 failed because a normal space in Wingdings became �. The likely cause, not confirmed, is that PDFium gives only its number there.
+  - The fix (decisions 61 to 63) is written, but not yet committed or run on Windows.
 
 ### Step 8c: Read automatic numbers in Word files
 
@@ -336,6 +343,7 @@ None of these blocks step 1 or the first milestone. The project owner will answe
    - **Option 3:** bundle everything, including the models. The installer would be well over 7 GB.
    - **(proposal, from Claude)** Option 1 for the first milestone. Decide on packaging when the desktop app step is planned.
    - **Before distributing an app:** check the licences of bundled parts. The compliance check found that lxml (used by python-docx) contains two files without a licence, and that its binary packages include a library under LGPL (Lesser General Public License).
+9. If Zambeel infers the most expected reading of a sign (decision 64), does that sign stay visible as a guess, for example with a warning? Decisions 44, 47, 51 and 55 ask for marks when a sign is uncertain, and for labelled guesses that are never stored as facts. To be answered in the pypdf step (decision 59).
 
 Two earlier questions were closed on 2026-12-22:
 
@@ -358,6 +366,8 @@ The order is not decided, except that everything in the first entry, including o
     - **Usual Windows numbering (WinAnsi):** € is read as a space (decision 58), and ↑ as a minus sign.
     - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". 13 were found that the undone fix did not cover. The signs that it covered (€ ∞ → × • √ ∑ °) can be mixed up too.
     - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
+    - **Also test:** the space with number 32 in a symbol font (decision 62).
+    - **Also answer:** whether an inferred sign stays visible as a guess (decision 64, and question 9 in section 4).
 - **Labelled general knowledge:** add background from the model, clearly separated from cited facts. Without an internet search, Zambeel says that this knowledge may be outdated.
 - **Internet search:** search the internet only with the user's permission.
 - **Portable wallet:** decide encryption, schema versioning and export. Real documents wait for the encryption decision. The wallet stores only information, plus a link to each original. If a link is lost, Zambeel searches other possible sources or asks the user (decision 29).

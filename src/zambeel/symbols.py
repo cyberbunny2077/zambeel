@@ -79,10 +79,15 @@ UNCERTAIN_LETTERS = "§¨Øàûü"
 
 
 def translate_symbols(text: str, font: str | None) -> str:
-    """Return what the text shows in this font, marking unknown symbols."""
+    """Return what the text of a Word file shows in this font.
+
+    Unknown symbols are marked as unreadable.
+    """
     table = SYMBOL_FONTS.get((font or "").lower())
     if table is None:
         return text
+    # Word can store a space like a symbol, as its number plus 0xF000.
+    text = text.replace("\uf020", " ")
     return "".join(translate_character(character, table) for character in text)
 
 

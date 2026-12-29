@@ -1,6 +1,8 @@
 """Tests for reading unusual, damaged and harmful files."""
 
 import struct
+import subprocess
+import sys
 import tracemalloc
 import zipfile
 import zlib
@@ -13,10 +15,12 @@ from docx.opc.packuri import PackURI
 from docx.opc.part import Part
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
+from pypdfium2.raw import FPDF_SYSFONTINFO, FPDF_SetSystemFontInfo
 
 from zambeel import docx_reader, readers
 from zambeel.documents import UNREADABLE
 from zambeel.readers import read_document
+from zambeel.symbols import translate_pdf_symbol
 
 TRACKED = "contains tracked changes, read as if all were accepted"
 
@@ -29,6 +33,23 @@ def xml(content):
 
 def paragraph(text):
     return f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def hide_installed_fonts():
+    """Let PDFium find no fonts on the computer.
+
+    Windows has the font Wingdings and Linux does not, so without this the same
+    PDF gives different results. PDFium keeps this setting until Python ends,
+    so it also affects the test files that run after this one.
+    """
+    fonts = FPDF_SYSFONTINFO(version=1)
+    kinds = dict(FPDF_SYSFONTINFO._fields_)
+    fonts.MapFont = kinds["MapFont"](lambda *details: None)
+    fonts.GetFont = kinds["GetFont"](lambda *details: None)
+    FPDF_SetSystemFontInfo(fonts)
+    # PDFium uses this object later, so Python must not delete it.
+    hide_installed_fonts.fonts = fonts
 
 
 @pytest.fixture
@@ -565,6 +586,42 @@ def test_dropped_symbol_is_marked_in_its_place(tmp_path, items, expected, group)
     assert document.warnings == (
         f"unreadable characters, marked with {UNREADABLE}, on pages: 1",
     )
+
+
+def test_space_in_a_symbol_font_of_a_word_file_is_kept(word, read):
+    run = word.add_paragraph("Pets ").add_run("\uf06f\uf020\uf0fe")
+    run.font.name = "Wingdings"
+    document = read(word)
+    assert document.text == "Pets ☐ ☑\n"
+    assert document.warnings == ()
+    # In a PDF, the meaning is not certain, so the space is marked.
+    assert translate_pdf_symbol("\uf020", "Wingdings", is_number=False) == UNREADABLE
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs the font Wingdings")
+def test_installed_symbol_font_is_read(tmp_path):
+    path = tmp_path / "test.pdf"
+    items = [("S", 50, 700, BOX), ("F", 70, 700, "Pets")]
+    path.write_bytes(make_pdf_with_symbols(items))
+    # The fonts are hidden in this Python, so a new one reads the file.
+    code = (
+        "import sys, pathlib; from zambeel.readers import read_document; "
+        "document = read_document(pathlib.Path(sys.argv[1])); "
+        "print(ascii((document.text, document.warnings)))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code, path], capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == ascii(("☑ Pets\n", ()))
+
+
+@pytest.mark.parametrize(
+    "character, expected", [("\xfe", "☑"), ("A", UNREADABLE), (" ", UNREADABLE)]
+)
+def test_symbol_with_only_a_number(character, expected):
+    # Number 32 is usually a space, but a PDF can use it for another symbol.
+    assert translate_pdf_symbol(character, "Wingdings", is_number=True) == expected
 
 
 @pytest.mark.parametrize(
