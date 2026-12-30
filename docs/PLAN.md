@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 12 are done, including 8b and 8c. Step 13 passed its final check on 2026-12-30. The first milestone is reached when its pull request is merged. After it come steps 14 and 15. Step 8d comes later (decision 7).
+**Current status:** steps 1 to 13 are done, including 8b and 8c. The first milestone was reached on 2026-12-30. Step 14 is built and ready for the project owner's review. After it comes step 15. Step 8d comes later (decision 7).
 
 Anything marked **(proposal)** was suggested by the planner or Claude and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -16,6 +16,8 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 
 - **6 answerable questions:** at least 5 get the correct answer with the right citation.
 - **4 unanswerable questions:** all 4 are refused, which means "I don't know" in the language set by decision 24.
+
+**Reached on 2026-12-30** (step 13).
 
 **Not in this milestone:** labelled general knowledge, real documents, and everything in sections 5 and 6.
 
@@ -65,7 +67,7 @@ These are the project owner's decisions that are valid now. They were made from 
 
 ### Privacy and models
 
-17. Real documents stay out of Zambeel until wallet encryption is decided and the first entry of section 5 is done. This milestone stores text unencrypted.
+17. Real documents stay out of Zambeel until wallet encryption is decided and the first entry of section 5 is done. This milestone stores text unencrypted. A "trial stage" for private documents was proposed, and the project owner rejected it (2026-12-30). Testing continues with the test documents only.
 18. Text never leaves the computer without permission. Online models are allowed, but are not the default. AI (Artificial Intelligence) models are downloaded only with the user's permission. The project owner allowed the download of `bge-m3` on 2026-12-30, for the comparison in step 10, and of `qwen3.5:9b` on the same day, for step 11. Both are downloaded. In this milestone there is no permission setting yet, so Zambeel refuses models that Ollama runs on other servers, and does not use proxies or redirects to reach Ollama.
 19. Online permission is a later setting with three choices: disallow, ask every time (per file or per chat), or allow until disallowed. The default is "disallow".
 20. Zambeel never installs packages by itself while it runs. New packages are added only during development, after review.
@@ -85,7 +87,7 @@ These are the project owner's decisions that are valid now. They were made from 
 28. Later, Zambeel should read all the most common document formats. The first milestone reads PDF and DOCX only.
 29. Text must never be ignored, and silent loss of information is unacceptable for real documents. Such findings, like security problems, come to the project owner before the commit. Until step 13 is done, decision 45 says which of them are fixed and which are only recorded. Losing a hidden character is acceptable, because it is meant to be hidden.
 30. In Word files, tracked changes are read as if accepted, with a warning. A table whose rows are all deleted, or whose cells are all marked as deleted, is ignored as if it never existed.
-31. In Word files, footnotes, endnotes and text boxes are read, and each different header and footer once. Text in shapes pasted from PowerPoint or Excel is also read (step 8c). Text in charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and descriptions (alt text) of pictures follow in step 8d, which comes later (decision 7). Until then, step 14 adds a warning about them, except for the bullets.
+31. In Word files, footnotes, endnotes and text boxes are read, and each different header and footer once. Text in shapes pasted from PowerPoint or Excel is also read (step 8c). Text in charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, descriptions (alt text) of pictures, embedded files and watermarks follow in step 8d, which comes later (decision 7). Until then, step 14 adds warnings about them.
 32. A file over a limit is refused, never cut. The limits are 500 MB (megabytes) per file, 5,000 pages per PDF, and for a Word file 1 GB (gigabyte) unpacked, of which 50 MB for everything except pictures, and 50 million characters of text including automatic numbers. They do not apply to Excel, which gets its own.
 33. Two limits stop files that would take very long. Above 1,000 dropped symbols on a PDF page, the page gets a single � and the page warning. Above 50 styles based on each other in a Word file, the remaining styles are ignored, with a warning.
 34. The warning that a PDF has pages without text, which may be scans, stays until scans can be read.
@@ -123,7 +125,7 @@ These are the project owner's decisions that are valid now. They were made from 
 
 ### Pictures and knowledge from models
 
-51. Zambeel infers what pictures and diagrams show and stores that as knowledge, with the local vision model, before real documents are allowed. A picture that can be displayed is displayed. Pasted pictures in Word files go directly to the model. There is no warning because a file contains pictures, and until they can be read they are ignored without a message.
+51. Zambeel infers what pictures and diagrams show and stores that as knowledge, with the local vision model, before real documents are allowed. A picture that can be displayed is displayed. Pasted pictures in Word files go directly to the model. There is no warning because a file contains pictures, and until they can be read they are ignored without a message. The one exception is pictures with a description in Word files: one warning per file, with their count (2026-12-30, step 14).
 52. Text in a picture is direct knowledge. People and items are classified. A person is classified as "a person", and a name is added only if the user gives it. Perhaps later also elderly, young, girl, boy, man, woman, children and so on.
 53. "Read by a model" is a third kind of information, besides fact and guess. It keeps that label as its source and is shown beside the passage. The original text keeps its mark.
 54. Knowledge from a model needs no confirmation, and reading and storing happen in the background. Undecided files and pictures go into a separate notification bucket, which the user can go through in their free time. If the user clears it without reviewing, clearly read text and the link to the original are kept, and guesses are also kept, with a warning to verify the information.
@@ -134,7 +136,11 @@ These are the project owner's decisions that are valid now. They were made from 
 56. Only the first milestone is planned in detail, with steps 14, 15 and 8d as the exceptions. Each step fits in one pull request and teaches one main idea.
 57. A pull request is merged as soon as its tests pass on both systems. The next step's branch starts by marking the previous step as done in this plan, so the plan on `main` is one step behind.
 58. The main chat writes the code, without a builder agent. The reviewer agent runs before every commit with code. The compliance agent also runs when a commit adds a package, AI model, test document or network code. Every finding is shown to the project owner before the commit. High findings are fixed first, and postponed ones are recorded in this plan. Exception until step 13 is done: findings about reading files follow decision 45. This saves tokens, while an agent that did not write the code still checks it.
-59. Before every fix, Claude explains the options and asks the project owner. The most convenient fix is not always the right one.
+59. Before every fix, Claude explains the options and asks the project owner. The most convenient fix is not always the right one. Changed by the project owner on 2026-12-30, as reported by the main chat:
+    - Within an approved step, the main chat works on its own, including fixes of findings. At the end of the step it gives a summary, which the project owner reviews before the commit.
+    - It still asks first for anything outside the step, new packages or models, network access or text leaving the computer, and deleting things that it did not create.
+    - Commits and pushes stay with the project owner.
+    - **Open:** `CLAUDE.md` still says to wait for approval before each edit. The project owner decides whether to change that file.
 60. All measured results are kept in a separate research log, `docs/FINDINGS.md`, with raw data and scripts in `docs/findings/` (2026-12-30). Every comparison, trial and evaluation, including step 13, adds an entry with the date, question, setup, result, limits and decision. For now, both stay private and out of Git through `.gitignore`, until the project owner decides otherwise (confirmed on 2026-12-30).
 
 ### Critical changes
@@ -328,10 +334,10 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Other files you may have meant** (decided by the project owner for now, 2026-12-30): this lists files that share at least half their words with a cited file. The two library rules share 69 percent, and all other pairs measured share at most 29 percent.
   - **Limits:** only files that the search found for the question are compared, and only the first 100,000 characters of each.
 
-### Step 13: Dashes and the 10-question check
+### Step 13: Dashes and the 10-question check (done)
 
-- **Status:** ready to commit (2026-12-30), on the branch `step-13-final-check`. The first run of the final check failed. After the fix (part 3), the second run passed (part 2). Reported by the main chat on 2026-12-30: 728 fast tests and 11 tests with the real model pass on the laptop. Still missing: the pull request and its tests on Windows.
-- **Next:** the Git commands, then the pull request. The step and the first milestone are done when it is merged with passing tests on both systems. If the Windows tests force a code change, the final check runs again.
+- **Status:** done (2026-12-30). The first run of the final check failed. After the fix (part 3), the second run passed (part 2).
+- **Evidence:** pull request #20 is merged (commit 1e631b6): 728 passed and 1 skipped on Linux, 723 passed and 6 skipped on Windows, as reported by the main chat. The 11 tests with the real model pass on the laptop.
 - **Reviews (2026-12-30, reported by the main chat):**
   - The first found 2 high, 4 medium and 4 low problems. All are fixed, with the project owner's approval. The compliance agent found no problem.
   - The second found 2 high, 5 medium and 3 low problems. The high and medium ones and the one about judging mistakes are fixed. The other two low ones are known limits, see part 1.
@@ -418,11 +424,39 @@ A step is marked done only when there is evidence, such as a passing test run. E
 
 Decided by the project owner on 2026-12-30. It is a small step directly after step 13, on its own branch and with its own pull request.
 
-- **Status:** not started
-- **Goal:** Zambeel warns when a Word file contains something that it cannot read yet: charts, SmartArt diagrams, picture descriptions (alt text), and automatic numbers in pasted shapes. For example: "Warning: report.docx contains a chart that cannot be read yet."
-- **Reason:** today this text is lost without a warning. The code of the DOCX reader was checked for this on 2026-12-30.
+- **Status:** built on 2026-12-30, on the branch `step-14-word-warnings`, and ready for the project owner's review. Still missing: the pull request and its tests on Windows, which run after the push. The code is in `src/zambeel/unread.py` and `src/zambeel/docx_reader.py`, with tests in `tests/test_unread.py`.
+- **Results so far (2026-12-30, reported by the main chat):**
+  - On Linux, 793 fast tests passed, 1 was skipped and 11 were deselected, after the fixes of both reviews.
+  - The text and warnings of the six test documents are still the same as on `main`, so the final check of step 13 stays valid.
+  - A real Word file written by LibreOffice, with a chart, an embedded Excel table and a picture description, gives exactly the three expected warnings.
+  - There is no noticeable time cost: 60,000 paragraphs take 1.8 s with and without the warnings.
+- **First review (2026-12-30, reported by the main chat):** no high, 2 medium and 5 low problems.
+  - **Fixed:**
+    - A harmful file with very many bullets could hang the import.
+    - Bullets such as "√", "x" or "①" gave no warning. Now only bullets from a list of decorative ones give none.
+    - Picture descriptions are now counted per picture.
+    - Charts in deleted table rows or cells no longer count.
+    - Three missing tests were added.
+  - **Accepted:** list levels that are not used can cause a warning too many.
+- **Second review (2026-12-30, reported by the main chat):** no high or medium and 4 low problems, all fixed:
+  - Bullets in the default settings of a shape are checked too.
+  - "■" now causes the warning, because it can be a filled box in a checklist.
+  - The speed test is stronger.
+  - A comment in the code explains that a described group of pictures counts once.
+- **Open, for the project owner:** decision 44 says that an uncertain symbol is marked with �. Is "Men✓" with a warning enough until step 8d, or should Zambeel show � instead?
+- **Goal:** Zambeel warns when a Word file contains something that it cannot read yet, or may have read wrongly. For example: "Warning: report.docx contains a chart that cannot be read yet."
+- **The eight warnings** (project owner, 2026-12-30):
+  1. Charts, of the old and the new kind.
+  2. SmartArt diagrams.
+  3. Picture descriptions (alt text): one warning per file, with the count. This is an exception to decision 51.
+  4. Automatic numbers in pasted shapes.
+  5. Checkboxes or unknown bullets in pasted shapes.
+  6. Letters in pasted shapes that may have been read as symbols, such as "Loyer à Paris" and "Men" + "ü" (step 8d). This warning can also appear when the symbol is right.
+  7. Embedded files, such as an Excel table (newly found).
+  8. Watermarks, such as "DRAFT" (newly found).
+- **Reason:** without this step, all eight stay silent. This was reproduced with invented files before building, as reported by the main chat (2026-12-30).
 - **Main idea:** a program should say what it cannot do, instead of staying silent.
-- **To decide before building:** decision 51 says that pictures cause no warning. Many pictures may have a description, so the warning could appear often.
+- **Only warnings:** reading or fixing these things comes with step 8d.
 - **Known limit:** warnings are stored during import (decision 26), so files that were imported before this step must be imported again to get the new ones.
 - **Check:** small invented Word files, one for each kind, first show in a test that there is no warning today. After the change, each gives its warning on import, search and ask. The text and warnings of the test documents are unchanged, so that the result of step 13 stays valid. All tests pass on Linux and Windows.
 
@@ -442,14 +476,15 @@ Decided by the project owner on 2026-12-30. It comes after step 14, on its own b
 Accepted by the project owner on 2026-12-29. On 2026-12-30 the project owner moved it to later: it is built together with vision and OCR, and with the ability to read charts and graphs. Once step 14 is done, it is no longer required before real documents are allowed (decision 48).
 
 - **Status:** not started, comes later
-- **Until then:** the texts named in the goal are not read. Step 14 adds a warning about them. It does not cover bullets in pasted shapes or the two postponed findings below (section 5, first entry).
-- **Goal:** the DOCX reader also reads the text in Word charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and the descriptions (alt text) of pictures.
-- **Reason:** text must never be ignored (decision 29), and today this text is lost without a warning. Normal code can read it, without a vision model.
+- **Until then:** the texts named in the goal are not read. Step 14 adds warnings about them, and about the two postponed findings below.
+- **Goal:** the DOCX reader also reads the text in Word charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, the descriptions (alt text) of pictures, embedded files such as an Excel table, and watermarks such as "DRAFT". The last two were added on 2026-12-30.
+- **Reason:** text must never be ignored (decision 29), and a warning does not replace the text. Normal code can read most of it, without a vision model.
 - **Main idea:** a Word file is a package of many parts, and the main text is only one of them.
 - **Postponed from the review of step 8c**, for text in pasted shapes that has a symbol font set:
   - **Medium:** if a word is split over two text pieces right before a single accented letter, that letter is read as a symbol, without a warning. For example, "Men" + "ü" becomes "Men✓". Fix: check the neighbouring letters across the whole paragraph.
   - **Low:** a one-letter word looks like a symbol, and is read as one without a warning. For example, French "Loyer à Paris" becomes "Loyer → Paris". The text alone may not show which is right.
-- **Check:** small invented Word files with a chart, a SmartArt diagram, a pasted shape with an automatic number and a bullet, and a picture with a description first reproduce each loss in a test. After the fix, each text is in the extracted text exactly once. Of the two postponed findings, the medium one is fixed and has a test, and the low one is decided with the project owner. A picture still causes no warning (decision 51), the limits of decision 32 still apply, and the existing tests still pass, on Linux and Windows. The text of the four test documents is unchanged, so that the result of step 13 stays valid.
+- **Found during step 14 (2026-12-30), not decided yet:** if the symbol font is set only in the list style of a pasted shape, a tick stays "ü", without a warning.
+- **Check:** small invented Word files with a chart, a SmartArt diagram, a pasted shape with an automatic number and a bullet, a picture with a description, an embedded file, and a watermark first reproduce each loss in a test. After the fix, each text is in the extracted text exactly once, and the matching warning of step 14 is gone. Of the two postponed findings, the medium one is fixed and has a test, and the low one is decided with the project owner. A picture still causes no warning (decision 51), the limits of decision 32 still apply, and the existing tests still pass, on Linux and Windows. The text of the four test documents is unchanged, so that the result of step 13 stays valid.
 
 ---
 
@@ -478,7 +513,7 @@ The order is not decided, except that everything in the first entry comes before
 
 - **Before real documents are allowed** (in addition to the encryption decision, decision 17):
   - Do step 14: warn about the parts of Word files that cannot be read yet. Step 8d itself is no longer required here (decision 48).
-  - **Not decided yet:** the warning of step 14 does not cover three gaps of step 8d, all without a warning today: its two postponed findings (letters read as symbols), and bullets in pasted shapes, which can be ticked boxes. Until the project owner decides, they stay on this list.
+  - **Decided by the project owner (2026-12-30):** for letters read as symbols and for bullets in pasted shapes, a warning is enough for now (step 14). They are read or fixed with step 8d.
   - **Fixed condition for real bank documents** (project owner, 2026-12-30): a test with realistic invented bank statements and loan contracts as PDFs has passed. Rare formats are handled there, such as "(900,00)", "S" and "H" for debit and credit (German "Soll" and "Haben"), long dashes, a table border between sign and amount, and the limits listed in step 13, part 1.
   - Parse PDFs and Word files in a separate process with time and memory limits.
   - Limit the total extracted text of PDFs. Word files already have a limit (decision 32).
@@ -491,7 +526,14 @@ The order is not decided, except that everything in the first entry comes before
     - **Usual Windows numbering (WinAnsi):** € is read as a space, and ↑ as a minus sign.
     - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". An attempt to mark uncertain signs was undone, because it also marked correct bullets and signs in normal PDFs. It covered € ∞ → × • √ ∑ °, which can be mixed up too, and missed 13 others.
     - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
-  - **Newly found silent losses** are recorded here (decision 45). None are recorded yet.
+  - **Newly found silent losses** are recorded here (decision 45). Found on 2026-12-30: embedded files and watermarks in Word files. Step 14 adds warnings for both, and step 8d reads them later.
+  - **More silent losses in Word files, found on 2026-12-30 during step 14.** The project owner has not decided yet what happens with them:
+    - ActiveX form controls (`w:control`).
+    - Handwriting (ink).
+    - Addresses behind links: of a link "Pay here", only the words are kept.
+    - Descriptions of tables (`w:tblCaption` and `w:tblDescription`).
+    - Bullets such as "√" or "x" in normal Word lists, which are read as "•".
+    - A symbol font that is set only in the list style of a pasted shape (see step 8d).
 - **OCR:** read scanned documents.
   - Do step 8d together with vision, OCR and the reading of charts and graphs (decision 7).
   - Send a part that the local vision model cannot read to an online model, only with permission. This comes after real documents are allowed (decision 46).

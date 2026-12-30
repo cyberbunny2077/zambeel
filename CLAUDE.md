@@ -15,5 +15,6 @@ Offline-first personal knowledge assistant. Read `docs/PLAN.md` (current work) a
 
 ## How the project owner likes to learn
 - The project owner is learning by building this.
-- Before each edit, or any command that changes something, explain what it does and why, then wait for approval. Reading files needs no approval.
+- After I approve the approach for a step, edit code and run tests without asking each time. Stop and ask before: adding a package or model, deleting files, changing CLAUDE.md or .claude/, or leaving the plan.
+- At the end of the step, explain what changed and why.
 - Ask about names, locations and structure instead of assuming.
