@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 10 are done, including 8b and 8c. Step 11 is in progress since 2026-12-30. After step 13 comes step 8d.
+**Current status:** steps 1 to 11 are done, including 8b and 8c. Step 12 is ready for its commit and pull request (2026-12-30), but not merged yet. After step 13 comes step 8d.
 
 Anything marked **(proposal)** was suggested by the planner or Claude and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -47,11 +47,11 @@ These are the project owner's decisions that are valid now. They were made from 
     - When known content is imported again, the import always lists the other places that are kept.
     - A file with other content is always a different document, whatever its name, and is saved with its path and last modified date. There is no overwrite question, and an import never deletes another document. The import says what was replaced and what stays. If files with the same name but other content are stored, it lists them with path and date, and says that nothing changed there.
     - Search results and the prompt include the path and last modified date of each passage's file, as untrusted data, so that questions like the one above can be answered (steps 10 to 12).
-    - If several stored files could be meant, results show the most likely file first, followed by something like "other files you may have meant ..." (steps 10 and 12).
+    - If several stored files could be meant, results show the most likely file first, followed by something like "other files you may have meant ..." (steps 10 and 12). For now, the list under an answer contains files that share at least half their words with a cited file (2026-12-30).
     - If files contain similar content, the question decides which one is used (steps 11 and 12). If it names a year or file, Zambeel uses the matching file. If it names none, Zambeel prefers the newer one and points out that the other exists. "What changed?" uses both versions.
     - To decide which file is newer, Zambeel uses the year in the text first, then a year in the file or folder name. It uses the last modified date only if there is no year, and says so, because that date only shows when the file was saved (2026-12-30).
     - A year can be only in the folder name. The language model therefore gets the path of each passage, and files with the year of the question come first (2026-12-30).
-    - For now, the language model sees the passages of similar files side by side and points out differences. Recognising similar files automatically comes later, see "Old and new versions" in section 5 (2026-12-30).
+    - For now, the language model sees the passages of similar files side by side and points out differences. The only automatic check is the comparison of words above. Full recognition of versions comes later, see "Old and new versions" in section 5 (2026-12-30).
 
 ### Test data and tests
 
@@ -59,7 +59,7 @@ These are the project owner's decisions that are valid now. They were made from 
     - The pair is in Romanian, in very simple sentences, to see whether Zambeel can handle that language too. The files are DOCX: `tests/fixtures/biblioteca_2024.docx` and `tests/fixtures/biblioteca_2025.docx`.
     - One file uses the older form of the Romanian letters ș and ț (with a cedilla: ş, ţ), the other the current form (with a comma: ș, ț), because real files contain both.
     - The topic is the rules of an invented library. The year is only at the top of each file, so the passages with the facts do not contain it. This is on purpose.
-14. There are 18 practice questions for tuning: 8 about the four documents (6 answerable, 2 unanswerable), and 10 about the pair of decision 13. The 10 are 5 questions, each asked in Romanian and in English (2026-12-30): a control question whose answer is the same in both years (it tests only the language), one for 2024, one for 2025, one without a year, and one "what changed?". There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (§ 11 and a membership number), one in German and one in English. The project owner approved these two (practice-7 and 8) and the 10 about the pair (practice-9 to 18) on 2026-12-30. Every question group covers German and English, except the questions about the pair, which are in Romanian and English (2026-12-30). A question may be in one language while its answer is in a document in the other, in both directions.
+14. There are 18 practice questions for tuning: 8 about the four documents (6 answerable, 2 unanswerable), and 10 about the pair of decision 13. The 10 are 5 questions, each asked in Romanian and in English (2026-12-30): a control question whose answer is the same in both years (it tests only the language), one for 2024, one for 2025, one without a year, and one "what changed?". There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (§ 11 and a membership number), one in German and one in English. The project owner approved these two (practice-7 and 8) and the 10 about the pair (practice-9 to 18) on 2026-12-30. Every question group covers German and English, except the questions about the pair, which are in Romanian and English (2026-12-30). A question may be in one language while its answer is in a document in the other, in both directions. About 12 more cross-language questions, which measure wrong refusals before and after the change in step 12, are in their own file, `tests/fixtures/translation_questions.toml`. Reason: the 18 practice questions stay comparable (2026-12-30).
 15. Tests on GitHub Actions use a fake model, because they must not need Ollama. The 10-question check runs on the project owner's laptop.
 16. The tests for unusual files hide the installed fonts, so that both systems check the same case. One extra test, only on Windows, reads the box with the real font.
 
@@ -75,7 +75,7 @@ These are the project owner's decisions that are valid now. They were made from 
 ### Search and answers
 
 23. Every citation stores the filename, exact passage and character offset, plus the page for PDFs and the section heading where available. For an unreadable place in a Word file, an answer names the filename and the section heading, because Word files store no fixed page numbers.
-24. English is the primary language, but a question can be in any language. Answers and refusals are in the language of the question, or in the language the user asks for. If that language is not supported, Zambeel says so and asks for a question in one of the languages it has learned. It does not list them, and only says that English is preferred (changed on 2026-12-30). For now, the languages are German, English, Spanish, French and Chinese, plus Romanian for the test documents of decision 13. More work on languages comes later (2026-12-30). Reason for Spanish: a Spanish question had been refused only because of our own list.
+24. English is the primary language, but a question can be in any supported language. Answers and refusals are in the language of the question, or in the language the user asks for. If either language is not supported, Zambeel says so and asks for a question in one of the languages it has learned. This also applies when a question in an unsupported language asks for an answer in a supported one (2026-12-30). It does not list the languages, and only says that English is preferred (changed on 2026-12-30). For now, the languages are German, English, Spanish, French and Chinese, plus Romanian for the test documents of decision 13. More work on languages comes later (2026-12-30). Reason for Spanish: a Spanish question had been refused only because of our own list. The model names two languages, that of the question and that of the answer, and code checks both (2026-12-30, built in step 12). Reason: this chooses the fixed "I don't know" sentence, and also notices when someone asks for an answer in an unsupported language.
 25. Every result has a status in the code: answered, refused, unreadable or unsupported. It is never detected from the wording. "Unsupported" means that the language is not supported (decision 24), and its message is in English (2026-12-30). "Unreadable" means that the right place was found, but the fact that was asked for cannot be read. Zambeel then says so and shows the passage, which keeps its � mark. It adds a guess only if other text supports it. A guess is clearly labelled, gives its reasoning, is shown separately from the cited facts, and is never stored as a fact. Reason: always refusing hides that the right place was found, and a normal answer can make a guess look like a fact.
 26. All warnings of a document are stored with it (step 9) and shown every time it is queried (steps 10 to 12), also when the result is "I don't know" or unreadable.
 
@@ -149,6 +149,7 @@ Only reversals that matter are listed here.
 | 2026-12-29 | Silent loss of information was always brought up for fixing before the commit. | Until step 13 is done, it is recorded and may wait. It stays unacceptable for real documents (decisions 29 and 45). | The goal is a working Zambeel first. |
 | 2026-12-29 | With similar files, only the newer content was quoted as fact. | The question decides which file is used (decision 12). | The old rule would have blocked questions about an earlier year. |
 | 2026-12-30 | Answers were only in English or German. | They are in the language of the question or the one the user asks for, if it is supported (decision 24). | The project owner stated no reason. |
+| 2026-12-30 | One quote that is in none of the passages hid the whole answer. | All quotes are shown, each with its source and date if available. An invented one is marked, and a line says that part of the answer has no proof (step 12). | The project owner stated no reason. |
 
 ---
 
@@ -156,7 +157,7 @@ Only reversals that matter are listed here.
 
 A step is marked done only when there is evidence, such as a passing test run. Every step from 3 onwards must also pass on GitHub Actions, on Linux and Windows.
 
-### Steps 1 to 10: done
+### Steps 1 to 11: done
 
 **Step 1: Project setup** (2026-12-24)
 
@@ -256,41 +257,24 @@ A step is marked done only when there is evidence, such as a passing test run. E
   - Search loads the whole document for every match, which may need improving.
 - **Not needed now (2026-12-30):** hybrid search, which adds keyword search through FTS5 (SQLite's built-in full-text search). Reason: the chosen variant found both exact details first.
 
-### Step 11: Answer from the retrieved passages
+**Step 11: Answer from the retrieved passages** (2026-12-30)
 
-- **Status:** in progress since 2026-12-30, on the branch `step-11-answers`. The code is written, and the compliance check found no problems. The final review found nothing that stops the commit. Of its three low findings, one is solved and two are listed in step 12. Spanish was added after that review, and a last short review of this change found nothing to fix. Still missing: the commit, and passing runs on Linux and Windows on GitHub Actions.
-- **Goal:** `zambeel ask "<question>"` sends the question and the retrieved chunks (decision 11) to a language model behind an interface, and answers in the language set by decision 24, whatever language the passages are in. There is an Ollama version and a fake. The model name comes from configuration.
-- **Reason:** this is the second half of the milestone.
-- **Main idea:** RAG (Retrieval-Augmented Generation). The model answers from passages it is given, not from memory.
-- **Similar files:** the question decides which file is used (decision 12). Section 7 lists research on this.
-  - It names a year or file: use the matching file.
-  - It names none: prefer the newer file, and point out that the other exists.
-  - It asks what changed: use both versions.
-- **Language model:** `qwen3.5:9b` has the Apache 2.0 licence, according to the [publisher's page](https://huggingface.co/Qwen/Qwen3.5-9B) and the licence file installed with it. The compliance check (2026-12-30) also confirmed that text goes only to 127.0.0.1.
-- **Code plan (decided by the project owner, 2026-12-30):** the new files `src/zambeel/ollama.py` (the connection to Ollama, for both models) and `src/zambeel/answers.py`, the setting `language_model`, and the command `ask`.
-- **Built so far:**
-  - The two low findings from the final review of step 10 are fixed.
-  - A malformed answer from Ollama gives a clear message, for both models.
-  - Only 127.0.0.1 is accepted as the address of Ollama, for both models.
-  - The model also gets the first 300 characters of each file. A year at the start of a file is then known, even if the passage does not contain it. This also helps with a file called `scan.pdf`, once one of its passages is found.
+- **Goal:** `zambeel ask "<question>"` answers from the retrieved passages (decision 11), in the language set by decision 24, with a language model behind an interface. The code is in `src/zambeel/answers.py` and `src/zambeel/ollama.py`.
+- **Evidence:** pull request #18 is merged (commit f4081d7), run 52678987664: 376 passed, 1 skipped and 2 deselected on Linux, 371 passed, 6 skipped and 2 deselected on Windows, as reported by the main chat. Both Ollama tests pass on the laptop.
+- **Licence:** `qwen3.5:9b` has the Apache 2.0 licence, according to the [publisher's page](https://huggingface.co/Qwen/Qwen3.5-9B) and the licence file installed with it. The compliance check (2026-12-30) also confirmed that text goes only to 127.0.0.1.
+- **How it works:**
+  - The model also gets the first 300 characters of each file, because a year may be only there.
   - The context window is 16K tokens. A text that is too long gives an error and is not cut.
   - The 4 closest passages are always included. The other places go first to files with the year of the question in their path.
-  - The model names the language of the question freely, as a code, and code checks it against the list of decision 24. With a short list to choose from, the model took Spanish for Romanian and answered in Romanian.
-- **First review (2026-12-30):** 3 high, 3 medium and 6 low findings.
-  - **Fixed:**
-    - A test would have failed on Windows.
-    - Files with the year of the question could push out the best passage.
-    - Tests were missing for a question without a year and for "what changed?".
-    - An answer without a named source now says so.
-    - An unreadable fact has its own message.
-    - Some tests were not strict enough.
-  - **Postponed, no step chosen yet:**
-    - A very long answer ends with an error. It should suggest a narrower question.
-    - A file stored in hundreds of folders could make the prompt too long. Limit the number of paths.
-    - If the user asks for an answer in an unsupported language, no code notices it. Only the language of the question is checked (decision 24).
-    - Two invisible characters that Persian and some Indian languages need are removed from the output.
-- **Evidence so far (2026-12-30, reported by the main chat):**
-  - **Tests:** 376 passed, 1 skipped and 2 deselected on Linux, on the final files, with Spanish. Both Ollama tests pass on the laptop.
+  - Passages, paths and dates are marked as data, and the model gets no tools or network access, because documents can contain hidden instructions.
+  - The model names the language of the question freely, as a short code, and code checks it. With a short list to choose from, it took Spanish for Romanian.
+  - The model gives the quotes before it decides between answered and refused. The instructions say that translating is allowed, and that a year in the name, path or first lines counts for the whole file.
+  - Thinking first is off, because it took about 1 to 1.5 minutes per question.
+- **Postponed findings, no step chosen yet:**
+  - A very long answer ends with an error. It should suggest a narrower question.
+  - A file stored in hundreds of folders could make the prompt too long. Limit the number of paths.
+  - Two invisible characters that Persian and some Indian languages need are removed from the output.
+- **Results on the laptop (2026-12-30, reported by the main chat):**
   - **Practice questions:** after the fixes, all 18 were right again with the real code and models: 16 answered and 2 rightly refused, as judged by the main chat. They were last run before Spanish was added to the list, which changed nothing in what the model receives.
   - **Quotes:** 24 of 25 were exactly in the passage they name.
   - **Languages:** French and Chinese questions worked. Yoruba was reported as unsupported. The English question that asks for a German answer was repeated after an earlier language change and worked. A test now covers every allowed language.
@@ -300,37 +284,25 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Known limits:**
   - A question in Hawaiian is still taken for English, so Zambeel does not say "not supported". Decision 24 is therefore only partly met.
   - An unsupported question shows no file warnings, because no document is used for an answer.
-- **Lessons from the trial and the real code:**
-  - The model gives the proof (quotes) before it decides between answered and refused.
-  - The instructions say that translating is allowed, and that a year in the name, path or first lines counts for the whole file.
-  - Thinking first is left off, because it took about 1 to 1.5 minutes per question.
-  - The reply format allows only a short language code, because the model otherwise mixed "en", "English" and "Deutsch".
-- **Limit of the tests:** the model applies the order for the newer file, so the tests with the fake only confirm that the rule is in the instructions.
-- **Check:**
-  - A test confirms that the prompt holds at most 8 passages, and at most 5 from one file.
-  - A test confirms that files with the year of the question come first, also when the year is only in the folder name.
-  - Tests confirm the order of decision 12 for the newer file: year in the text, then in the file or folder name, then the last modified date, which Zambeel mentions.
-  - A test with the fake confirms that an unsupported language gives the message of decision 24, without a list of languages.
-  - With the pair of decision 13 and the fake, a test for each of the three cases confirms that the prompt holds the passages of the right file or files.
-  - A test with the fake confirms that the prompt holds the question, the passages with the path and last modified date of their files, the instructions to use only those passages and to follow decision 24, and the rule about unreadable characters (decision 25).
-  - Another test confirms that `zambeel ask` shows all stored warnings of a file when a retrieved passage comes from it, also when the model declines (decision 26).
-  - On the laptop, `qwen3.5:9b` answers in the right language for an English question, a German question, a Romanian question, a cross-language question in each direction, and an English question that explicitly asks for a German answer.
-- **Unreadable characters:** the model is told that � means unreadable. It may guess the missing part only if other text supports the guess, and must clearly say that it is a guess and give its reasoning. If the fact that was asked for is itself unreadable, it reports the status "unreadable" instead of answering or declining (decision 25).
-- **Safety:** documents can contain hidden instructions (prompt injection), also in hidden Word text, which is read like normal text. Filenames and paths can contain them too. Passages, paths and dates are therefore clearly marked as data, and the model gets no tools or network access.
-- **Also needed:**
-  - In steps 11 and 12, filenames, paths and other stored text can contain control characters, so they are printed only through the function that removes them (`show` in `src/zambeel/cli.py`). Passages with several lines need a variant of it.
-  - Refuse any Ollama address that is not on this computer, for the embedding model and the language model. The other rules of decision 18 also apply to both.
-  - A malformed answer from Ollama gives the clear message "Ollama gave an unexpected answer" instead of a technical error, for the embedding model too. This is a low finding from the review of step 9. The project owner accepted it for this step on 2026-12-29.
-- **Note:** set the Ollama context window to 8K to 16K tokens, as section 9 of `docs/CONTEXT.md` advises.
+  - The model applies the order for the newer file (decision 12), so the tests with the fake only confirm that the rule is in the instructions.
 
 ### Step 12: Verified citations and refusals
 
-- **Status:** not started
+- **Status:** ready for its commit and pull request since 2026-12-30, on the branch `step-12-citations`, but not merged yet. The findings of the first three reviews are fixed, and the four low ones of the fourth are postponed. The step is marked done only after its tests pass on Linux and Windows and the pull request is merged.
+- **Local tests (2026-12-30, reported by the main chat):** 538 passed, 1 skipped and 3 deselected. The 3 deselected tests need the real models, and they pass on the laptop.
+- **Code plan, approved by the project owner (2026-12-30):**
+  - New `src/zambeel/citations.py`: finds each quote in the stored text and looks up its page and section.
+  - `src/zambeel/answers.py`: checks the quotes and both languages, and holds the fixed sentences.
+  - `src/zambeel/cli.py`: shows the sources.
+  - New `tests/test_citations.py` and `tests/fixtures/translation_questions.toml` (decision 14).
 - **Goal:** every result has the status answered, refused, unreadable or unsupported (decision 25). An answer shows its citation, with the exact passage in the document's original language, and the path and last modified date of its file. If several files could be meant, the most likely comes first, then "other files you may have meant ..." (decision 12). An unreadable result says that the fact is unreadable, shows the passage with its citation, and adds a labelled guess only if other text supports it. A refusal says "I don't know" in the language set by decision 24.
 - **Reason:** source traceability and abstention (declining to answer without support) are core requirements. Checking a status is reliable, and searching for a phrase is not.
 - **Main idea:** never trust model output blindly. The model returns structured data, and code checks it.
 - **Check:**
-  - Tests with the fake cover a valid citation, an invented quote, a missing citation, and a model that declines. Only the first has the status answered, and the others are refused.
+  - Tests with the fake cover a valid citation, an answer whose quotes are all invented, a missing citation, and a model that declines. Only the first has the status answered, and the others are refused.
+  - If the model refuses with a real quote, it is asked exactly once more. A second refusal has the status refused. Other replies are not asked again.
+  - An answer with two real quotes shows both, each with its own source and last modified date.
+  - An answer with one real and one invented quote has the status answered. The real quote has its source and date. The invented one is marked "Not found in your documents" and has no source or date. The line "Part of this answer has no proof in your documents." is under the answer.
   - Two more tests have the status answered: a real quote from another passage than the one named gets the corrected source, and a quote from the start of a file gets the right page and section.
   - A test confirms that the fixed "I don't know" sentence exists in every supported language, and that the model's own text is not shown.
   - Two tests cover a fact that is itself unreadable, with and without other text that supports a guess. Both have the status unreadable, the quoted passage keeps its �, and only the first shows a guess, labelled and separate from the cited facts.
@@ -341,22 +313,64 @@ A step is marked done only when there is evidence, such as a passing test run. E
     - "What changed?" is answered from both files, with a citation from each.
   - When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading.
   - Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer. No code detects a refusal from its wording.
+  - A test with the fake confirms that a question in a supported language that asks for an answer in an unsupported one has the status unsupported (decisions 24 and 25). A second test confirms the same for a question in an unsupported language that asks for an answer in a supported one.
   - Answered, refused and unreadable results each show all stored warnings of the files involved (decision 26).
-  - On the laptop, the results for all 18 practice questions are recorded.
+  - On the laptop, the results for all 18 practice questions are recorded, and separately the wrong refusals among the cross-language questions, before and after the change.
 - **Required:** the filename, path, last modified date, page and position in a citation come only from storage, never from the model. A chunk stores only the page and heading where it starts, so a citation looks them up at the quote's exact position in the document.
+- **Required:** filenames, paths and other stored text can contain control characters, so they are printed only through the function that removes them (`show` in `src/zambeel/cli.py`). Each quote is printed on one line, so that a document cannot imitate a source (decided on 2026-12-30). Line breaks in the quote are shown as spaces.
 - **Required:** if a quoted passage contains �, the answer says so and names the place: the page for a PDF, or the filename and section heading for a Word file (decision 23). The passage keeps its �, and a guess is never stored as a fact (decision 25).
 - **Also check:** the model may quote ș and ț in the other form than the file uses (decision 13), so an exact comparison would reject a correct quote. The passage shown always keeps the letters of the file.
 - **Also check:** headings inside table cells or text boxes can lead to a wrong heading in a citation. Fix this if a test document is affected or the cause is in the citation code. Otherwise record it (decision 45).
 - **Decided by the project owner (2026-12-30):**
-  - If a quote is real but in another passage than the model names, code finds the right passage and corrects the source. If a quote is in none of the passages, the answer is not shown. In step 11, 1 of 25 quotes was not exactly in the passage it named.
+  - If a quote is real but in another passage than the model names, code finds the right passage and corrects the source. In step 11, 1 of 25 quotes was not exactly in the passage it named.
+  - An answer with several quotes shows all of them, each with its source and date if available. The project owner rejected the proposal to hide an answer when only one of its two quotes is real.
+  - An answer with one real and one invented quote is shown in full. The invented quote is marked "Not found in your documents", and a line under the answer says "Part of this answer has no proof in your documents."
   - A quote from the start of a file (the first 300 characters, step 11) is accepted, because the text is really in the file. Code looks up its page and section.
   - "I don't know" is a fixed sentence written by Zambeel in each supported language, not the text of the model.
-- **Proposal:** the model names each passage it used and quotes it, and code checks the quotes as decided above. If the check fails, the status becomes refused. This proves that the quote exists, not that the answer is correct, which is why step 13 is needed.
-- **Open question, before building:** the language of the answer for the fixed sentence. Code must know it to choose the right "I don't know", for example when an English question asks for a German answer. Today code only knows the language of the question.
-- **To do first:** the postponed low findings from the final review of step 11:
-  - If the model writes a three-letter code such as "deu", a supported language would be rejected. Ask for the two-letter code.
-  - A question that names two years can get its extra passages from only one of them. Share the places between the years.
-- **New task (2026-12-30):** reduce wrong refusals because of translation, and measure it with cross-language questions, before and after the change. In the Spanish trial of step 11, this happened in 1 of 6 questions.
+  - The model names the language of the question and that of the answer, and code checks both (decision 24). The language of the answer chooses the fixed sentence.
+  - A question in an unsupported language is not answered, even if it asks for an answer in a supported one (decision 24).
+  - An answer without any real quote is not shown. The status is refused, with the fixed "I don't know" sentence.
+  - The date shown is the last modified date of the file. In `ask` and `search` it is written as "last changed on <date>" instead of "version of <date>".
+  - If the model refuses but gave a real quote, Zambeel asks it once more. A second refusal gives "I don't know". Reason: in the saved runs, only wrong refusals contained real quotes. There were only two such questions, so this is a sign, not proof (F10 of the research log). This is the reason the project owner was given when approving it.
+  - The instruction also says that a refusal has no quotes, and that a fact in another language or currency, or from several years, is still an answer.
+  - If a dash and a space stand directly before a quoted number ("- 900 euros"), the dash is shown with the quote, because it can be a minus or a point in a list.
+- **Limit:** the model names each passage it used and quotes it, and code checks the quotes. This proves that a quote exists, not that the answer is correct, which is why step 13 is needed. If only some quotes are real, part of the answer may have no support.
+- **First review (2026-12-30):** it found 2 high, 6 medium and 5 low problems. The project owner approved fixing them, and they are fixed in the code, as reported by the main chat:
+  - A quote that cuts a number is rejected.
+  - Unreadable text next to a quote is shown with it.
+  - Other ways to write the same text are recognised.
+  - The status unreadable needs a real quote that contains �.
+  - Each text from the model is printed on one line, so it cannot imitate a source.
+- **Second review (2026-12-30):** it found 1 high, 3 medium and 2 low problems. All are fixed on the project owner's approval, as reported by the main chat:
+  - The page and section come from the quote itself, not from unreadable text shown before it.
+  - An error with unreadable text and accent marks is fixed.
+  - More quotes that cut a number or a word are rejected.
+  - Files that are very long, or made to slow Zambeel down, no longer make the comparison slow.
+- **Third review (2026-12-30):** it found no high, 2 medium and 2 low problems. All are fixed on the project owner's approval, as reported by the main chat. They concerned a minus before a currency, full-width Chinese signs, two rare hyphens, and curly quotation marks and apostrophes.
+- **Fourth review (2026-12-30):** it found no high or medium problem. Its four low ones are postponed and not fixed now:
+  - A minus is still lost in "-US$900", in "-Fr. 900" and after the number ("900,00-"). This must be handled before real bank documents are allowed (section 5, first entry).
+  - A dash and a space before a full-width sign ("- ￥900") lead to a rejected quote, instead of a quote shown with its dash. This errs on the safe side.
+  - If the name of a shared folder contains one of two named years, the years do not take turns for the extra passages.
+  - If the second try fails with an error, the user sees the error instead of "I don't know".
+- **Compliance check (2026-12-30):** the compliance agent checked `tests/fixtures/translation_questions.toml` and found no problem.
+- **Final results on the laptop (2026-12-30, reported by the main chat, details in F11 of the research log):** 41 questions in three rounds, with the model loaded again before each round.
+  - **Status:** the expected one in 41 of 41 questions in every round: 18 practice, 12 cross-language, 6 Spanish, and 5 about the language of the answer. The text was the same in all rounds.
+  - **Quotes:** 126 were shown in the three rounds together, and none was invented.
+  - **Wrong refusals:** among the 15 cross-language questions with an answer (10 new, 5 Spanish), 1 before the change and 0 after. This is a small difference, so it is a sign, not proof.
+  - **Second try:** it was never needed, so it is only tested with the fake.
+  - **Speed:** 2.4 to 10.5 seconds per question, without the search.
+  - **Limits:** the main chat judged the answers, and the questions were also used for tuning. The expected status does not mean that every answer is exact, see the two weak answers in step 13.
+  - **Earlier run:** before the last changes, one run wrongly refused the English question about the late fee (practice-16), although the model had copied both correct sentences. The reply can change after the model is loaded again, which is why there were three rounds.
+- **Known limits of the quote check:**
+  - Quotes with fewer than 3 letters or digits, such as "Nu.", are never accepted.
+  - A part of a number in Chinese characters can be accepted, for example "四天" (4 days) from "十四天" (14 days).
+  - In rare cases a good quote is rejected, when a number stands directly before a group of three digits.
+- **Other files you may have meant** (decided by the project owner for now, 2026-12-30): this lists files that share at least half their words with a cited file. The two library rules share 69 percent, and all other pairs measured share at most 29 percent.
+  - **Limits:** only files that the search found for the question are compared, and only the first 100,000 characters of each.
+- **Finished:** the two postponed low findings from the final review of step 11. Both have tests, as reported by the main chat:
+  - The model is asked for the two-letter language code, and three-letter codes such as "deu" are accepted too.
+  - If a question names several years, the places for extra passages are shared between them.
+- **New task (2026-12-30):** reduce wrong refusals because of translation, and measure it with the cross-language questions in their own file (decision 14), before and after the change. In the Spanish trial of step 11, this happened in 1 of 6 questions.
 - **From the review of step 11:**
   - Compare quotes with the cleaned passage that the model saw, because "<" in front of a mark name (such as "<file") is replaced there. The citation still shows the stored text.
   - Test a document with a hidden instruction.
@@ -370,6 +384,12 @@ A step is marked done only when there is evidence, such as a passing test run. E
 - **Reason:** this is the proof that the milestone is done.
 - **Main idea:** end-to-end evaluation. Working parts do not guarantee a working whole.
 - **Check:** on the laptop, at least 5 of 6 answerable questions are correct with the right citation, and all 4 others have the status refused. The result, model names and date are recorded here, with a full entry in the research log (decision 60).
+- **Several rounds:** ask the final questions several times, and load the model again between the rounds. One run is not reliable, because the reply to the same question can change after the model is loaded again (step 12).
+- **Open question, before the run:** how many rounds are there, and must every round pass the check?
+- **Judge the answers, not only the quotes:** a real quote does not prove that an answer is right. Step 12 showed two weak answers that the quote check cannot find:
+  - An answer said "um 9:00 Uhr" (at 9:00) instead of "bis 9:00 Uhr" (by 9:00).
+  - The answer about the cat also cites a real sentence from the insurance that does not answer the question.
+- **Count the second tries:** report how often the second try of step 12 runs, and check those answers by hand. It could turn a correct refusal into a wrong answer.
 - **Before the run:** finish all tuning on the practice questions. Test the command itself with the fake model or the practice questions.
 - **Open question, before the run:** is the Romanian pair of decision 13 in the database for the final check, or only the four test documents?
 - **Proposal:** code checks the citations and the refused status, and the project owner judges whether each answer is correct. A citation is right when it names the expected file and contains the fact that answers the question.
@@ -394,8 +414,8 @@ Accepted by the project owner on 2026-12-29. It comes after step 13 and is requi
 
 None of the numbered questions blocks the first milestone. The project owner will answer them later. These choices are scheduled inside a step, and are needed there:
 
-- **Before building step 12:** how code knows which language the "I don't know" sentence must be in.
 - **Before step 13:** whether the Romanian pair is in the database for the final check.
+- **Before step 13:** how many rounds the final check has, and whether every round must pass.
 
 1. If an original file is deleted, should the source viewer show the stored passage instead? Decision 12 is related, but does not answer this.
 2. Where should tasks and reminders appear in the app?
@@ -429,6 +449,7 @@ The order is not decided, except that everything in the first entry comes before
     - **Usual Windows numbering (WinAnsi):** € is read as a space, and ↑ as a minus sign.
     - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". An attempt to mark uncertain signs was undone, because it also marked correct bullets and signs in normal PDFs. It covered € ∞ → × • √ ∑ °, which can be mixed up too, and missed 13 others.
     - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
+  - Before real bank documents: keep the minus in quotes such as "-US$900", "-Fr. 900" and "900,00-" (postponed from the fourth review of step 12).
   - **Newly found silent losses** are recorded here (decision 45). None are recorded yet.
 - **OCR:** read scanned documents.
   - Send a part that the local vision model cannot read to an online model, only with permission. This comes after real documents are allowed (decision 46).
@@ -441,7 +462,7 @@ The order is not decided, except that everything in the first entry comes before
   - A wallet file received from someone else is untrusted, and is checked before use.
   - Deleted text must really be removed from the file.
   - Paths from another operating system must be handled. For example, a Linux path that is not valid text cannot be decoded on Windows.
-- **Old and new versions:** recognise automatically that documents are old and new versions of each other, and let the user confirm (approved on 2026-12-29).
+- **Old and new versions:** recognise automatically that documents are old and new versions of each other, and let the user confirm (approved on 2026-12-29). Until then, step 12 only compares the words of files (decision 12).
 - **Deleting documents** (decided on 2026-12-29): Zambeel does not delete the user's files. At most it moves them to a folder called "scheduled for deletion", where they stay for at least 6 months, unless the user explicitly chooses a hard delete.
 - **More file formats:** read all the most common document formats (decision 28). The project owner named EPUB (Electronic Publication, an e-book format), Excel and PowerPoint as examples. The exact list is not decided.
   - **(proposal)** Candidate further formats: plain text, Markdown, HTML, CSV (Comma-Separated Values), RTF (Rich Text Format), OpenDocument files (ODT for text, ODS for spreadsheets, ODP for presentations), emails (EML, the email message file format), and the older Microsoft Office formats DOC (Word), XLS (Excel) and PPT (PowerPoint).
@@ -460,8 +481,8 @@ The order is not decided, except that everything in the first entry comes before
   - **(proposal)** Plugins are code from others, so they need permissions and a security design first. They must respect decisions 18 and 20.
 - **Document assistance:** the language model does the necessary work for each document, as far as possible. It collects what it can, creates relevant tasks and deadline reminders, and tells the user what to do next, what is missing and what the consequences are. The rule in section 4 of `docs/CONTEXT.md` still applies: facts from the document are cited, and general knowledge is labelled.
 - **Adding files in the chat:** paste or upload a file directly in the chat.
-- **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 24 sets the answer language and the languages supported for now. Step 11 lists two postponed findings about languages.
-- **Swappable language model:** Zambeel must also work without a graphics card, using a smaller model. Step 11 already plans the interface, and the model name is in configuration. What remains is the setting for users, and choosing and testing a smaller model.
+- **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 24 sets the answer language and the languages supported for now. Step 11 lists one postponed finding and one known limit about languages.
+- **Swappable language model:** Zambeel must also work without a graphics card, using a smaller model. Step 11 built the interface, and the model name is in configuration. What remains is the setting for users, and choosing and testing a smaller model.
   - Change the model, with the pros and cons shown first (decision 21). This covers the embedding model too, where Zambeel makes new vectors from the stored text, without the original files.
   - During a change of the embedding model, the old and new models both stay available, if possible (decision 21). The old database keeps working with the old model until all new vectors are made. It is deleted only when the change is complete and deleting is safe, or when the user explicitly decides to delete it. Check whether this is feasible when it is built.
 - **Model profiles:** switch between the standard and uncensored models.

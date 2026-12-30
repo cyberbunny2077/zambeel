@@ -13,7 +13,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 def load_answerable():
     questions = []
-    for name in ("practice", "final"):
+    for name in ("practice", "translation", "final"):
         text = (FIXTURES / f"{name}_questions.toml").read_text(encoding="utf-8")
         questions += tomllib.loads(text)["questions"]
     return [q for q in questions if q["answerable"]]

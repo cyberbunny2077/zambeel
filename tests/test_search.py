@@ -73,8 +73,8 @@ def test_every_place_is_shown_with_its_date(tmp_path, database, search):
         import_file(path, FakeEmbedder, database)
     assert (
         f"copy.docx\n"
-        f"  imported from {second}, version of 2025-03-01 12:00\n"
-        f"  imported from {first}, version of 2024-03-01 12:00\n"
+        f"  imported from {second}, last changed on 2025-03-01 12:00\n"
+        f"  imported from {first}, last changed on 2024-03-01 12:00\n"
     ) in search("rent")
 
 
@@ -107,8 +107,8 @@ def test_older_version_of_a_file_shows_its_own_date(tmp_path, database, search):
         os.utime(path, (time, time))
         import_file(path, FakeEmbedder, database)
     likely, other = search("The rent is 900 euros").split("Other files")
-    assert f"imported from {path}, version of 2024-03-01 09:00\n" in likely
-    assert f"imported from {path}, version of 2024-03-01 10:00\n" in other
+    assert f"imported from {path}, last changed on 2024-03-01 09:00\n" in likely
+    assert f"imported from {path}, last changed on 2024-03-01 10:00\n" in other
 
 
 def test_passages_of_one_file_stay_together(tmp_path, database, search):

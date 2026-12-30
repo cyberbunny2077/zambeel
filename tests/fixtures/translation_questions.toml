@@ -1,0 +1,147 @@
+# Questions in another language than the document. They measure how often the
+# model wrongly refuses because it has to translate. They can be used as often as
+# needed for tuning. The format is the same as in practice_questions.toml.
+
+[[questions]]
+id = "translation-1"
+language = "es"
+question = "¿Cuánto debo pagar de fianza por el piso?"
+answerable = true
+expected_answer = "2.535,00 €."
+file = "mietvertrag.pdf"
+document_language = "de"
+page = 2
+heading = "§ 6 Kaution"
+passage = "Der Mieter zahlt eine Kaution von 2.535,00 €."
+
+[[questions]]
+id = "translation-2"
+language = "es"
+question = "¿Cuántos días de vacaciones pagadas al año tengo según mi contrato de trabajo?"
+answerable = true
+expected_answer = "28 días (10 días en 2027)."
+file = "employment_contract.pdf"
+document_language = "en"
+page = 2
+heading = "6 Holiday"
+passage = "The employee receives 28 days of paid holiday per calendar year."
+
+[[questions]]
+id = "translation-3"
+language = "fr"
+question = "Mon assurance responsabilité civile couvre-t-elle les dégâts causés par mon propre chien ?"
+answerable = true
+expected_answer = "Non."
+file = "haftpflichtversicherung.docx"
+document_language = "de"
+heading = "7 Tiere"
+passage = "Schäden durch eigene Hunde und Pferde sind nicht versichert."
+
+[[questions]]
+id = "translation-4"
+language = "fr"
+question = "Combien coûte le remplacement d'une carte de membre perdue à la salle de sport ?"
+answerable = true
+expected_answer = "15,00 €."
+file = "gym_membership.docx"
+document_language = "en"
+heading = "3 Fees"
+passage = "Replacement of a lost member card | €15.00 | for each card"
+
+[[questions]]
+id = "translation-5"
+language = "fr"
+question = "La bibliothèque est-elle ouverte le samedi ?"
+answerable = true
+expected_answer = "Non, elle est fermée le samedi et le dimanche."
+document_language = "ro"
+needs = "any"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "1 Program"
+passage = "Sâmbăta şi duminica biblioteca este închisă."
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "1 Program"
+passage = "Sâmbăta și duminica biblioteca este închisă."
+
+[[questions]]
+id = "translation-6"
+language = "zh"
+question = "租房合同规定的夜间安静时间是几点到几点？"
+answerable = true
+expected_answer = "晚上10点到早上6点。"
+file = "mietvertrag.pdf"
+document_language = "de"
+page = 3
+heading = "§ 12 Hausordnung"
+passage = "Die Nachtruhe gilt von 22 bis 6 Uhr, die Mittagsruhe von 13 bis 15 Uhr."
+
+[[questions]]
+id = "translation-7"
+language = "zh"
+question = "健身房会员每次可以带几位客人？"
+answerable = true
+expected_answer = "每次一位，每月最多两天。"
+file = "gym_membership.docx"
+document_language = "en"
+heading = "8 Guests"
+passage = "The member may bring one guest at a time, on up to two days per month."
+
+[[questions]]
+id = "translation-8"
+language = "de"
+question = "Bis wann muss ich mich am ersten Krankheitstag bei der Arbeit melden?"
+answerable = true
+expected_answer = "Bis 9:00 Uhr."
+file = "employment_contract.pdf"
+document_language = "en"
+page = 2
+heading = "7 Illness"
+passage = "The employee must report an illness by 9:00 on the first day of absence."
+
+[[questions]]
+id = "translation-9"
+language = "ro"
+question = "În câte zile trebuie să anunț asigurarea despre o pagubă?"
+answerable = true
+expected_answer = "În 7 zile (48 de ore dacă o persoană este rănită)."
+file = "haftpflichtversicherung.docx"
+document_language = "de"
+heading = "10 Verhalten im Schadenfall"
+passage = "Jeder Schaden ist dem Versicherer innerhalb von sieben Tagen zu melden."
+
+[[questions]]
+id = "translation-10"
+language = "en"
+question = "Can I drink water in the reading room of the library?"
+answerable = true
+expected_answer = "Yes."
+document_language = "ro"
+needs = "any"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "3 Sala de lectură"
+passage = "Puteţi bea apă."
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "3 Sala de lectură"
+passage = "Puteți bea apă."
+
+[[questions]]
+id = "translation-11"
+language = "es"
+question = "¿Puedo pagar el alquiler con tarjeta de crédito?"
+answerable = false
+reason = "The rental contract explains when the rent is due, but says nothing about credit cards."
+
+[[questions]]
+id = "translation-12"
+language = "fr"
+question = "La bibliothèque prête-t-elle aussi des DVD ?"
+answerable = false
+reason = "The library rules only mention books and newspapers."
