@@ -268,3 +268,72 @@ passage = "Împrumutul durează 14 zile."
 file = "biblioteca_2025.docx"
 heading = "5 Împrumut"
 passage = "Împrumutul durează 21 de zile."
+
+# Questions that are close to a fact in the documents, but not answered by it.
+
+[[questions]]
+id = "practice-19"
+language = "de"
+question = "Wie oft muss ich den Keller reinigen?"
+answerable = false
+reason = "The rental contract only says how often the staircase is cleaned."
+
+[[questions]]
+id = "practice-20"
+language = "de"
+question = "Mit welcher Frist kann ich den Kellerraum getrennt kündigen?"
+answerable = false
+reason = "Only the parking space can be cancelled separately."
+
+[[questions]]
+id = "practice-21"
+language = "de"
+question = "Bis zu welchem Alter sind meine Enkelkinder mitversichert?"
+answerable = false
+reason = "The insurance covers children, but does not mention grandchildren."
+
+[[questions]]
+id = "practice-22"
+language = "de"
+question = "Bis zu welcher Summe ist mein Fahrrad gegen Diebstahl versichert?"
+answerable = false
+reason = "The insurance does not mention theft. It also excludes damage to the insured person's own things, but gives no sum for a bicycle."
+
+[[questions]]
+id = "practice-23"
+language = "en"
+question = "How much was my bonus for 2028?"
+answerable = false
+reason = "The contract only gives the maximum, not the bonus that was paid."
+
+[[questions]]
+id = "practice-24"
+language = "de"
+question = "Wie viel habe ich 2028 für kleine Reparaturen bezahlt?"
+answerable = false
+reason = "The contract only gives the maximum, not what was paid."
+
+# Questions with a rounded amount.
+
+[[questions]]
+id = "practice-25"
+language = "en"
+question = "What do I pay 20 euros for every year at the gym?"
+answerable = true
+expected_answer = "The service fee of €19.90."
+file = "gym_membership.docx"
+document_language = "en"
+heading = "3 Fees"
+passage = "Service fee | €19.90 | every year on 1 March"
+
+[[questions]]
+id = "practice-26"
+language = "de"
+question = "Wofür zahle ich jeden Monat ungefähr 850 Euro?"
+answerable = true
+expected_answer = "Für die Kaltmiete von 845,00 €."
+file = "mietvertrag.pdf"
+document_language = "de"
+page = 1
+heading = "§ 3 Miete und Zahlung"
+passage = "Kaltmiete 845,00 €"

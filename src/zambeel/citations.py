@@ -4,6 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from zambeel.dashes import DASH, find_dashes, include_dashes
 from zambeel.documents import UNREADABLE
 from zambeel.storage import Match
 
@@ -34,29 +35,21 @@ MARGIN = 20
 MAX_SIGNS = 10
 
 # What shows that a quote starts or ends inside a word or a number, such as "900"
-# in "1.900", "1 900", "9:00" or "-€900". "\n" stands for the edge of the quote,
-# because "simplify" leaves no line breaks in a text.
-DASHES = (
-    r"\-\N{HYPHEN}\N{NON-BREAKING HYPHEN}\N{SOFT HYPHEN}\N{EN DASH}\N{MINUS SIGN}"
-    r"\N{FULLWIDTH HYPHEN-MINUS}"
-)
-MINUS = f"[{DASHES}]"
-SIGNS = f"[.,:'/，．：／{DASHES}]"
-# A currency before a number, such as "€", "€ " or "CHF ".
-MONEY = "(?:(?:[€$£¥￥＄]|[A-Z]{3}) ?)?"
+# in "1.900", "1 900" or "9:00". "\n" stands for the edge of the quote, because
+# "simplify" leaves no line breaks in a text. See dashes.py for "-900".
+SIGNS = "[.,:'/，．：／]"
 CUT = rf"{LETTER}\n{LETTER}|\d\n\d|\d\n{SIGNS}\d|\d{SIGNS}\n\d"
 CUT_START = re.compile(
-    rf"{CUT}|{MINUS}{MONEY}\n{MONEY}\d"
-    r"|(?<!\d)\d{1,3}(?: \d{3})* \n\d{3}(?!\d)"
+    rf"{CUT}|\d\n{DASH}\d"
+    r"|(?<!\d)(?<!\d[.,])\d{1,3}(?: \d{3})* \n\d{3}(?!\d)"
 )
 CUT_END = re.compile(
     # "can" is not a quote from "can't".
-    rf"{CUT}|{LETTER}\n'{LETTER}"
-    r"|(?<!\d)\d{1,3}(?: \d{3})*\n \d{3}(?!\d)"
+    rf"{CUT}|\d{DASH}\n\d|{LETTER}\n'{LETTER}"
+    r"|(?<!\d)(?<!\d[.,])\d{1,3}(?: \d{3})*\n \d{3}(?!\d)"
 )
-# Text next to a quote that is shown with it: something that cannot be read, or a
-# dash before a number, which can be a minus.
-SHOWN_BEFORE = re.compile(rf"{UNREADABLE} ?\n|{MINUS} {MONEY}\n{MONEY}\d")
+# Something next to a quote that cannot be read is shown with it.
+SHOWN_BEFORE = re.compile(rf"{UNREADABLE} ?\n")
 SHOWN_AFTER = re.compile(rf"\n ?{UNREADABLE}")
 
 
@@ -71,6 +64,9 @@ class Citation:
     # Where the quote is in the text of the document. The text above can be longer.
     start: int = 0
     end: int = 0
+    # The numbers in it that have a minus sign, and if another dash can be one.
+    negative: tuple[str, ...] = ()
+    unclear_dash: bool = False
 
     @property
     def page(self) -> int | None:
@@ -116,18 +112,31 @@ def find_citation(number: int, text: str, passages: list[Match]) -> Citation:
         places.sort(key=lambda place: place[0].originals[0].fingerprint != file)
         places.insert(0, (named, named.chunk.start, named.chunk.end))
     for match, start, end in places:
-        if found := find_quote(text, match.document.text, start, end):
-            shown, first, last = found
-            return Citation(shown, match, first, last)
+        whole = match.document.text
+        if found := find_quote(text, whole, start, end):
+            first, last, left, right = found
+            dashes = [
+                dash
+                for dash in find_dashes(whole, left, right)
+                if left <= dash.start and dash.end <= right
+            ]
+            return Citation(
+                whole[left:right],
+                match,
+                first,
+                last,
+                tuple(dash.number for dash in dashes if dash.kind == "minus"),
+                any(dash.kind == "unclear" for dash in dashes),
+            )
     return unknown
 
 
 def find_quote(
     quote: str, text: str, shown_start: int, shown_end: int
-) -> tuple[str, int, int] | None:
+) -> tuple[int, int, int, int] | None:
     """Find a quote in the part of a text that the model was shown.
 
-    Return the text to show, and where the quote itself starts and ends.
+    Return where the quote starts and ends, and then where the text to show does.
     """
     offset = max(0, shown_start - MARGIN)
     simple, starts, ends = simplify(text[offset : shown_end + MARGIN])
@@ -145,14 +154,16 @@ def find_quote(
             and offset + end <= shown_end
             and not CUT_START.search(before)
             and not CUT_END.search(after)
+            and (dashes := include_dashes(text, offset + start, offset + end))
         ):
-            left, right = start, end
+            left, right = dashes
             if hit := SHOWN_BEFORE.search(before):
                 # The sign is the first character of the hit.
-                left = starts[first - (before.index("\n") - hit.start())]
+                sign = starts[first - (before.index("\n") - hit.start())]
+                left = min(left, offset + sign)
             if hit := SHOWN_AFTER.search(after):
-                right = ends[last + len(hit.group()) - 2]
-            return text[offset + left : offset + right], offset + start, offset + end
+                right = max(right, offset + ends[last + len(hit.group()) - 2])
+            return offset + start, offset + end, left, right
         first = simple.find(wanted, first + 1)
     return None
 
