@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 11 are done, including 8b and 8c. Step 12 is ready for its commit and pull request (2026-12-30), but not merged yet. After step 13 comes step 8d.
+**Current status:** steps 1 to 12 are done, including 8b and 8c. Step 13 passed its final check on 2026-12-30. The first milestone is reached when its pull request is merged. After it come steps 14 and 15. Step 8d comes later (decision 7).
 
 Anything marked **(proposal)** was suggested by the planner or Claude and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -12,7 +12,7 @@ Anything marked **(proposal)** was suggested by the planner or Claude and has no
 
 Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, ask a question on the command line, and get a cited answer or "I don't know".
 
-**It is done when** the 10-question check passes on the project owner's laptop with the real models:
+**It is done when** the 10-question check passes on the project owner's laptop with the real models, in each of three rounds (2026-12-30, step 13):
 
 - **6 answerable questions:** at least 5 get the correct answer with the right citation.
 - **4 unanswerable questions:** all 4 are refused, which means "I don't know" in the language set by decision 24.
@@ -33,7 +33,7 @@ These are the project owner's decisions that are valid now. They were made from 
 4. The later milestones are listed in section 5. They do not change the first milestone.
 5. The project uses Python 3.13, managed with uv. The code lives in `src/zambeel/`, and the command line uses argparse from Python's standard library. The first version number is 0.1.0.
 6. Settings are in a TOML (Tom's Obvious Minimal Language) file: `~/.config/zambeel/config.toml` on Linux, and `%APPDATA%\zambeel\config.toml` on Windows. Without a file, defaults apply.
-7. The order is steps 9 to 13, then step 8d, which stays required before real documents are allowed. Reason, in the project owner's words (2026-12-29): "The aim now is to get a working Zambeel that answers questions from the documents."
+7. The order is steps 9 to 13, then step 14 (warn about unread parts of Word files) and step 15 (say when a fact is unreadable). Step 8d moves to later and is built together with vision, OCR (Optical Character Recognition) and the reading of charts and graphs (changed on 2026-12-30). Once step 14 is done, step 8d is no longer required before real documents are allowed (decision 48). Reason for doing steps 9 to 13 first, in the project owner's words (2026-12-29): "The aim now is to get a working Zambeel that answers questions from the documents."
 
 ### Storage
 
@@ -59,7 +59,7 @@ These are the project owner's decisions that are valid now. They were made from 
     - The pair is in Romanian, in very simple sentences, to see whether Zambeel can handle that language too. The files are DOCX: `tests/fixtures/biblioteca_2024.docx` and `tests/fixtures/biblioteca_2025.docx`.
     - One file uses the older form of the Romanian letters ș and ț (with a cedilla: ş, ţ), the other the current form (with a comma: ș, ț), because real files contain both.
     - The topic is the rules of an invented library. The year is only at the top of each file, so the passages with the facts do not contain it. This is on purpose.
-14. There are 18 practice questions for tuning: 8 about the four documents (6 answerable, 2 unanswerable), and 10 about the pair of decision 13. The 10 are 5 questions, each asked in Romanian and in English (2026-12-30): a control question whose answer is the same in both years (it tests only the language), one for 2024, one for 2025, one without a year, and one "what changed?". There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (§ 11 and a membership number), one in German and one in English. The project owner approved these two (practice-7 and 8) and the 10 about the pair (practice-9 to 18) on 2026-12-30. Every question group covers German and English, except the questions about the pair, which are in Romanian and English (2026-12-30). A question may be in one language while its answer is in a document in the other, in both directions. About 12 more cross-language questions, which measure wrong refusals before and after the change in step 12, are in their own file, `tests/fixtures/translation_questions.toml`. Reason: the 18 practice questions stay comparable (2026-12-30).
+14. There are 26 practice questions for tuning: 8 about the four documents (6 answerable, 2 unanswerable), 10 about the pair of decision 13, and 8 added in step 13 (practice-19 to 26, 2026-12-30). The last 8 are six near misses, which ask for something similar to a fact in the documents and must be refused, and two questions with rounded amounts. The 10 are 5 questions, each asked in Romanian and in English (2026-12-30): a control question whose answer is the same in both years (it tests only the language), one for 2024, one for 2025, one without a year, and one "what changed?". There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (§ 11 and a membership number), one in German and one in English. The project owner approved these two (practice-7 and 8) and the 10 about the pair (practice-9 to 18) on 2026-12-30. Every question group covers German and English, except the questions about the pair, which are in Romanian and English (2026-12-30). A question may be in one language while its answer is in a document in the other, in both directions. About 12 more cross-language questions, which measure wrong refusals before and after the change in step 12, are in their own file, `tests/fixtures/translation_questions.toml`. Reason: the first 18 practice questions stay comparable (2026-12-30).
 15. Tests on GitHub Actions use a fake model, because they must not need Ollama. The 10-question check runs on the project owner's laptop.
 16. The tests for unusual files hide the installed fonts, so that both systems check the same case. One extra test, only on Windows, reads the box with the real font.
 
@@ -85,7 +85,7 @@ These are the project owner's decisions that are valid now. They were made from 
 28. Later, Zambeel should read all the most common document formats. The first milestone reads PDF and DOCX only.
 29. Text must never be ignored, and silent loss of information is unacceptable for real documents. Such findings, like security problems, come to the project owner before the commit. Until step 13 is done, decision 45 says which of them are fixed and which are only recorded. Losing a hidden character is acceptable, because it is meant to be hidden.
 30. In Word files, tracked changes are read as if accepted, with a warning. A table whose rows are all deleted, or whose cells are all marked as deleted, is ignored as if it never existed.
-31. In Word files, footnotes, endnotes and text boxes are read, and each different header and footer once. Text in shapes pasted from PowerPoint or Excel is also read (step 8c). Text in charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and descriptions (alt text) of pictures follow in step 8d, after step 13.
+31. In Word files, footnotes, endnotes and text boxes are read, and each different header and footer once. Text in shapes pasted from PowerPoint or Excel is also read (step 8c). Text in charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and descriptions (alt text) of pictures follow in step 8d, which comes later (decision 7). Until then, step 14 adds a warning about them, except for the bullets.
 32. A file over a limit is refused, never cut. The limits are 500 MB (megabytes) per file, 5,000 pages per PDF, and for a Word file 1 GB (gigabyte) unpacked, of which 50 MB for everything except pictures, and 50 million characters of text including automatic numbers. They do not apply to Excel, which gets its own.
 33. Two limits stop files that would take very long. Above 1,000 dropped symbols on a PDF page, the page gets a single � and the page warning. Above 50 styles based on each other in a Word file, the remaining styles are ignored, with a warning.
 34. The warning that a PDF has pages without text, which may be scans, stays until scans can be read.
@@ -117,7 +117,7 @@ These are the project owner's decisions that are valid now. They were made from 
 45. Until step 13 is done, new findings about the PDF and DOCX readers are recorded in section 5 and not fixed, unless one of the six test documents is read wrongly (the four first ones and, since 2026-12-30, the Romanian pair) or it is a security problem. Silent losses of information, which stay unacceptable for real documents (decision 29), are recorded in its first entry. All others, such as findings about fonts and symbols, are recorded under OCR. Findings in other code are handled as in decision 58. Reason: the goal is a working Zambeel first.
 46. Later, unreadable places are handled in this order: (a) normal code reads the file, as today; (b) a local vision model looks at a picture of the page; (c) if that fails, Zambeel asks for permission to send only that part to an online model. Parts (a) and (b) come before real documents are allowed, and part (c) later.
 47. Word files have no fixed pages, so there is no page picture. An unknown symbol is drawn alone with its font, if the font is available, and shown to the local vision model. If the font is missing, the � stays, and Zambeel asks the user what it says, or for a PDF of the file.
-48. Before real documents are allowed, these must be solved: two known silent losses (a missing character in a normal font, and the euro sign in SymbolMT), step 8d, and every silent loss recorded in section 5. The euro sign is critical and must be read correctly, and errors that are not marked must also be found. For this, Zambeel may check every PDF page, even if imports get slower. The order of the other later milestones, including the rest of OCR (Optical Character Recognition), is undecided.
+48. Before real documents are allowed, these must be solved: two known silent losses (a missing character in a normal font, and the euro sign in SymbolMT), step 14, and every silent loss recorded in section 5. Step 8d is no longer on this list (2026-12-30). Reason: with the warning of step 14, nothing is lost silently. The euro sign is critical and must be read correctly, and errors that are not marked must also be found. For this, Zambeel may check every PDF page, even if imports get slower. The order of the other later milestones, including the rest of OCR (Optical Character Recognition), is undecided.
 49. The local vision model is built in any case. It counts as the OCR step for unreadable characters. A test compares it with pypdf (a pure Python PDF library, BSD-3-Clause), and the project owner then decides whether pypdf is added, which needs the compliance agent. The test covers symbols, missing characters and the euro sign, and whether each method shows that the PDF itself states a sign. Only uncertain signs are then marked with �. Without pypdf, uncertain signs stay marked. PaddleOCR-VL can be a candidate in the test.
 50. If conflicts remain after that test, Zambeel infers the most expected reading. This is only the last resort, and the result always stays visible as a labelled guess.
 
@@ -131,7 +131,7 @@ These are the project owner's decisions that are valid now. They were made from 
 
 ### Working rules
 
-56. Only the first milestone is planned in detail, with step 8d as the one exception. Each step fits in one pull request and teaches one main idea.
+56. Only the first milestone is planned in detail, with steps 14, 15 and 8d as the exceptions. Each step fits in one pull request and teaches one main idea.
 57. A pull request is merged as soon as its tests pass on both systems. The next step's branch starts by marking the previous step as done in this plan, so the plan on `main` is one step behind.
 58. The main chat writes the code, without a builder agent. The reviewer agent runs before every commit with code. The compliance agent also runs when a commit adds a package, AI model, test document or network code. Every finding is shown to the project owner before the commit. High findings are fixed first, and postponed ones are recorded in this plan. Exception until step 13 is done: findings about reading files follow decision 45. This saves tokens, while an agent that did not write the code still checks it.
 59. Before every fix, Claude explains the options and asks the project owner. The most convenient fix is not always the right one.
@@ -150,14 +150,15 @@ Only reversals that matter are listed here.
 | 2026-12-29 | With similar files, only the newer content was quoted as fact. | The question decides which file is used (decision 12). | The old rule would have blocked questions about an earlier year. |
 | 2026-12-30 | Answers were only in English or German. | They are in the language of the question or the one the user asks for, if it is supported (decision 24). | The project owner stated no reason. |
 | 2026-12-30 | One quote that is in none of the passages hid the whole answer. | All quotes are shown, each with its source and date if available. An invented one is marked, and a line says that part of the answer has no proof (step 12). | The project owner stated no reason. |
+| 2026-12-30 | Step 8d came directly after step 13, and was required before real documents. | Steps 14 and 15 come directly after step 13. Step 8d comes later, with vision and OCR, and real documents no longer wait for it once step 14 is done (decisions 7 and 48). | Charts, graphs, vision and OCR are built together. With the warning of step 14, nothing is lost silently. |
 
 ---
 
-## 3. Steps for the first milestone, and step 8d
+## 3. Steps for the first milestone, and steps 14, 15 and 8d
 
 A step is marked done only when there is evidence, such as a passing test run. Every step from 3 onwards must also pass on GitHub Actions, on Linux and Windows.
 
-### Steps 1 to 11: done
+### Steps 1 to 12: done
 
 **Step 1: Project setup** (2026-12-24)
 
@@ -286,73 +287,31 @@ A step is marked done only when there is evidence, such as a passing test run. E
   - An unsupported question shows no file warnings, because no document is used for an answer.
   - The model applies the order for the newer file (decision 12), so the tests with the fake only confirm that the rule is in the instructions.
 
-### Step 12: Verified citations and refusals
+**Step 12: Verified citations and refusals** (2026-12-30)
 
-- **Status:** ready for its commit and pull request since 2026-12-30, on the branch `step-12-citations`, but not merged yet. The findings of the first three reviews are fixed, and the four low ones of the fourth are postponed. The step is marked done only after its tests pass on Linux and Windows and the pull request is merged.
-- **Local tests (2026-12-30, reported by the main chat):** 538 passed, 1 skipped and 3 deselected. The 3 deselected tests need the real models, and they pass on the laptop.
-- **Code plan, approved by the project owner (2026-12-30):**
-  - New `src/zambeel/citations.py`: finds each quote in the stored text and looks up its page and section.
-  - `src/zambeel/answers.py`: checks the quotes and both languages, and holds the fixed sentences.
-  - `src/zambeel/cli.py`: shows the sources.
-  - New `tests/test_citations.py` and `tests/fixtures/translation_questions.toml` (decision 14).
-- **Goal:** every result has the status answered, refused, unreadable or unsupported (decision 25). An answer shows its citation, with the exact passage in the document's original language, and the path and last modified date of its file. If several files could be meant, the most likely comes first, then "other files you may have meant ..." (decision 12). An unreadable result says that the fact is unreadable, shows the passage with its citation, and adds a labelled guess only if other text supports it. A refusal says "I don't know" in the language set by decision 24.
-- **Reason:** source traceability and abstention (declining to answer without support) are core requirements. Checking a status is reliable, and searching for a phrase is not.
-- **Main idea:** never trust model output blindly. The model returns structured data, and code checks it.
-- **Check:**
-  - Tests with the fake cover a valid citation, an answer whose quotes are all invented, a missing citation, and a model that declines. Only the first has the status answered, and the others are refused.
-  - If the model refuses with a real quote, it is asked exactly once more. A second refusal has the status refused. Other replies are not asked again.
-  - An answer with two real quotes shows both, each with its own source and last modified date.
-  - An answer with one real and one invented quote has the status answered. The real quote has its source and date. The invented one is marked "Not found in your documents" and has no source or date. The line "Part of this answer has no proof in your documents." is under the answer.
-  - Two more tests have the status answered: a real quote from another passage than the one named gets the corrected source, and a quote from the start of a file gets the right page and section.
-  - A test confirms that the fixed "I don't know" sentence exists in every supported language, and that the model's own text is not shown.
-  - Two tests cover a fact that is itself unreadable, with and without other text that supports a guess. Both have the status unreadable, the quoted passage keeps its �, and only the first shows a guess, labelled and separate from the cited facts.
-  - A cross-language answer keeps its passage in the original language.
-  - With two similar files in the folders 2024 and 2025 (decision 12):
-    - A question about 2024 is answered from the 2024 file, with its path and date, and the other file is listed after it.
-    - A question without a year or file is answered from the 2025 file, and the answer points out that the 2024 file exists.
-    - "What changed?" is answered from both files, with a citation from each.
-  - When a quote starts after a page or heading change inside its chunk, the citation still shows the right page and heading.
-  - Refusals are tested for an English question, a German question, and an English question that explicitly asks for a German answer. No code detects a refusal from its wording.
-  - A test with the fake confirms that a question in a supported language that asks for an answer in an unsupported one has the status unsupported (decisions 24 and 25). A second test confirms the same for a question in an unsupported language that asks for an answer in a supported one.
-  - Answered, refused and unreadable results each show all stored warnings of the files involved (decision 26).
-  - On the laptop, the results for all 18 practice questions are recorded, and separately the wrong refusals among the cross-language questions, before and after the change.
-- **Required:** the filename, path, last modified date, page and position in a citation come only from storage, never from the model. A chunk stores only the page and heading where it starts, so a citation looks them up at the quote's exact position in the document.
-- **Required:** filenames, paths and other stored text can contain control characters, so they are printed only through the function that removes them (`show` in `src/zambeel/cli.py`). Each quote is printed on one line, so that a document cannot imitate a source (decided on 2026-12-30). Line breaks in the quote are shown as spaces.
-- **Required:** if a quoted passage contains �, the answer says so and names the place: the page for a PDF, or the filename and section heading for a Word file (decision 23). The passage keeps its �, and a guess is never stored as a fact (decision 25).
-- **Also check:** the model may quote ș and ț in the other form than the file uses (decision 13), so an exact comparison would reject a correct quote. The passage shown always keeps the letters of the file.
-- **Also check:** headings inside table cells or text boxes can lead to a wrong heading in a citation. Fix this if a test document is affected or the cause is in the citation code. Otherwise record it (decision 45).
+- **Goal:** every result has a status (decision 25). An answer shows its quotes in the original language, each with its source. A refusal says "I don't know" in the language set by decision 24. The code is in `src/zambeel/citations.py`, `src/zambeel/answers.py` and `src/zambeel/cli.py`, with tests in `tests/test_citations.py`.
+- **Evidence:** pull request #19 is merged (commit de9f800), run 52759560108: 538 passed, 1 skipped and 3 deselected on Linux, 533 passed, 6 skipped and 3 deselected on Windows, as reported by the main chat. The 3 deselected tests need the real models, and they pass on the laptop.
+- **How it works:**
+  - The filename, path, date, page and position in a citation come only from storage, never from the model. The page and section are looked up at the quote's exact position.
+  - Stored text and text from the model are printed only through `show` in `src/zambeel/cli.py`, which removes control characters. Each quote is printed on one line, so that a document cannot imitate a source.
+  - If a quote contains �, the answer says so and names the place (decision 23). The status unreadable needs a real quote with �.
+  - Other ways to write the same text are recognised, such as the two forms of ș and ț. The quote shown keeps the letters of the file. A quote that cuts a number or a word is rejected.
+  - Answered, refused and unreadable results also show the warnings of files that were found but not used.
 - **Decided by the project owner (2026-12-30):**
-  - If a quote is real but in another passage than the model names, code finds the right passage and corrects the source. In step 11, 1 of 25 quotes was not exactly in the passage it named.
-  - An answer with several quotes shows all of them, each with its source and date if available. The project owner rejected the proposal to hide an answer when only one of its two quotes is real.
+  - If a quote is real but in another passage than the model names, code finds the right passage and corrects the source.
+  - An answer with several quotes shows all of them, each with its source and date if available.
   - An answer with one real and one invented quote is shown in full. The invented quote is marked "Not found in your documents", and a line under the answer says "Part of this answer has no proof in your documents."
   - A quote from the start of a file (the first 300 characters, step 11) is accepted, because the text is really in the file. Code looks up its page and section.
   - "I don't know" is a fixed sentence written by Zambeel in each supported language, not the text of the model.
-  - The model names the language of the question and that of the answer, and code checks both (decision 24). The language of the answer chooses the fixed sentence.
-  - A question in an unsupported language is not answered, even if it asks for an answer in a supported one (decision 24).
   - An answer without any real quote is not shown. The status is refused, with the fixed "I don't know" sentence.
   - The date shown is the last modified date of the file. In `ask` and `search` it is written as "last changed on <date>" instead of "version of <date>".
-  - If the model refuses but gave a real quote, Zambeel asks it once more. A second refusal gives "I don't know". Reason: in the saved runs, only wrong refusals contained real quotes. There were only two such questions, so this is a sign, not proof (F10 of the research log). This is the reason the project owner was given when approving it.
+  - If the model refuses but gave a real quote, Zambeel asks it once more. A second refusal gives "I don't know". Reason: in the saved runs, only wrong refusals contained real quotes. There were only two such questions, so this is a sign, not proof (F10 of the research log).
   - The instruction also says that a refusal has no quotes, and that a fact in another language or currency, or from several years, is still an answer.
-  - If a dash and a space stand directly before a quoted number ("- 900 euros"), the dash is shown with the quote, because it can be a minus or a point in a list.
 - **Limit:** the model names each passage it used and quotes it, and code checks the quotes. This proves that a quote exists, not that the answer is correct, which is why step 13 is needed. If only some quotes are real, part of the answer may have no support.
-- **First review (2026-12-30):** it found 2 high, 6 medium and 5 low problems. The project owner approved fixing them, and they are fixed in the code, as reported by the main chat:
-  - A quote that cuts a number is rejected.
-  - Unreadable text next to a quote is shown with it.
-  - Other ways to write the same text are recognised.
-  - The status unreadable needs a real quote that contains �.
-  - Each text from the model is printed on one line, so it cannot imitate a source.
-- **Second review (2026-12-30):** it found 1 high, 3 medium and 2 low problems. All are fixed on the project owner's approval, as reported by the main chat:
-  - The page and section come from the quote itself, not from unreadable text shown before it.
-  - An error with unreadable text and accent marks is fixed.
-  - More quotes that cut a number or a word are rejected.
-  - Files that are very long, or made to slow Zambeel down, no longer make the comparison slow.
-- **Third review (2026-12-30):** it found no high, 2 medium and 2 low problems. All are fixed on the project owner's approval, as reported by the main chat. They concerned a minus before a currency, full-width Chinese signs, two rare hyphens, and curly quotation marks and apostrophes.
-- **Fourth review (2026-12-30):** it found no high or medium problem. Its four low ones are postponed and not fixed now:
-  - A minus is still lost in "-US$900", in "-Fr. 900" and after the number ("900,00-"). This must be handled before real bank documents are allowed (section 5, first entry).
-  - A dash and a space before a full-width sign ("- ￥900") lead to a rejected quote, instead of a quote shown with its dash. This errs on the safe side.
+- **Reviews:** the findings of the first three are fixed, as reported by the main chat. The fourth found four low problems. The one about a lost minus moved to step 13.
+- **Postponed findings (low), no step chosen yet:**
   - If the name of a shared folder contains one of two named years, the years do not take turns for the extra passages.
   - If the second try fails with an error, the user sees the error instead of "I don't know".
-- **Compliance check (2026-12-30):** the compliance agent checked `tests/fixtures/translation_questions.toml` and found no problem.
 - **Final results on the laptop (2026-12-30, reported by the main chat, details in F11 of the research log):** 41 questions in three rounds, with the model loaded again before each round.
   - **Status:** the expected one in 41 of 41 questions in every round: 18 practice, 12 cross-language, 6 Spanish, and 5 about the language of the answer. The text was the same in all rounds.
   - **Quotes:** 126 were shown in the three rounds together, and none was invented.
@@ -365,41 +324,125 @@ A step is marked done only when there is evidence, such as a passing test run. E
   - Quotes with fewer than 3 letters or digits, such as "Nu.", are never accepted.
   - A part of a number in Chinese characters can be accepted, for example "四天" (4 days) from "十四天" (14 days).
   - In rare cases a good quote is rejected, when a number stands directly before a group of three digits.
+  - Headings inside table cells or text boxes may lead to a wrong section in a citation. No result of a check is recorded here.
 - **Other files you may have meant** (decided by the project owner for now, 2026-12-30): this lists files that share at least half their words with a cited file. The two library rules share 69 percent, and all other pairs measured share at most 29 percent.
   - **Limits:** only files that the search found for the question are compared, and only the first 100,000 characters of each.
-- **Finished:** the two postponed low findings from the final review of step 11. Both have tests, as reported by the main chat:
-  - The model is asked for the two-letter language code, and three-letter codes such as "deu" are accepted too.
-  - If a question names several years, the places for extra passages are shared between them.
-- **New task (2026-12-30):** reduce wrong refusals because of translation, and measure it with the cross-language questions in their own file (decision 14), before and after the change. In the Spanish trial of step 11, this happened in 1 of 6 questions.
-- **From the review of step 11:**
-  - Compare quotes with the cleaned passage that the model saw, because "<" in front of a mark name (such as "<file") is replaced there. The citation still shows the stored text.
-  - Test a document with a hidden instruction.
-- **Proposal:** a refusal has no citation, so it shows the warnings of the files whose passages were retrieved.
-- **Proposal:** do not translate the quoted passage in this milestone. The answer itself explains it in the answer's language.
 
-### Step 13: The 10-question check
+### Step 13: Dashes and the 10-question check
 
-- **Status:** not started
-- **Goal:** one command runs the 10 final questions with the real models and reports the result for each.
-- **Reason:** this is the proof that the milestone is done.
+- **Status:** ready to commit (2026-12-30), on the branch `step-13-final-check`. The first run of the final check failed. After the fix (part 3), the second run passed (part 2). Reported by the main chat on 2026-12-30: 728 fast tests and 11 tests with the real model pass on the laptop. Still missing: the pull request and its tests on Windows.
+- **Next:** the Git commands, then the pull request. The step and the first milestone are done when it is merged with passing tests on both systems. If the Windows tests force a code change, the final check runs again.
+- **Reviews (2026-12-30, reported by the main chat):**
+  - The first found 2 high, 4 medium and 4 low problems. All are fixed, with the project owner's approval. The compliance agent found no problem.
+  - The second found 2 high, 5 medium and 3 low problems. The high and medium ones and the one about judging mistakes are fixed. The other two low ones are known limits, see part 1.
+  - Decided by the project owner: no more full review rounds for the minus rules in this step. The reviewer checks only the new basic rule (part 1, "Banking").
+  - This small review found 2 high problems, both about a minus after an amount: "500.00- 05/03" and "500,00-EUR". They are fixed, and so are two gaps found by the planner: "Rest 900 -" and "Rest 900- 02.05.2026".
+  - Two reviews of the second check (part 3) found no high, 4 medium and 8 low problems. All are fixed. One of the low ones was that this plan did not mention the check. The later change "only the asked year is shown" was written after the second of these reviews.
+  - A third review covered only this later change and how the final check counts. It found nothing to fix. It had one low doubt, about a file stored for two years and a question without a year. The trial with 16 questions had already covered this: 4 of 4 such questions were right.
+- **Goal:** Zambeel tells a minus sign from other dashes. Then one command runs the 10 final questions with the real models and reports the result for each.
+- **Reason:** a lost minus changes an amount. The final check is the proof that the milestone is done.
 - **Main idea:** end-to-end evaluation. Working parts do not guarantee a working whole.
-- **Check:** on the laptop, at least 5 of 6 answerable questions are correct with the right citation, and all 4 others have the status refused. The result, model names and date are recorded here, with a full entry in the research log (decision 60).
-- **Several rounds:** ask the final questions several times, and load the model again between the rounds. One run is not reliable, because the reply to the same question can change after the model is loaded again (step 12).
-- **Open question, before the run:** how many rounds are there, and must every round pass the check?
+- **Part 1, before the final check: tell a minus from other dashes by context.** Decided by the project owner on 2026-12-30, in this step and not a separate one, to be fast. It replaces the postponed finding of step 12 about a lost minus, and the earlier rule that a dash and a space are always shown. The code is in the new file `src/zambeel/dashes.py`, with tests in `tests/test_dashes.py`.
+  - **Who decides (project owner, 2026-12-30):** the language model reads the dashes and infers from the context what they mean. Code is the safety net, so that a quote does not hide a minus.
+  - **Data formats:** the code first finds out what each number is: a date, a time, money, a percentage or a plain number. An amount cannot be subtracted from a date, so "01.05.2026 -500,00 €" contains a minus.
+  - **Banking, the basic rule (project owner, 2026-12-30):** in texts about banking (bank statements, balance, loan, credit), every dash next to a number is shown, as a minus or with the note. An unknown format gets a note too many instead of a silent loss: a catch-all links a dash that no other rule explains to the numbers on both sides. This rule comes before the table. The exceptions are:
+    - periods between dates or times
+    - codes, such as contract numbers
+    - percentages
+    - units of time, such as "Laufzeit - 3 Monate" (term: 3 months)
+
+| Text in the document | Meaning | What Zambeel does |
+|---|---|---|
+| "-€900", "-US$900", "-Fr. 900", "900,00-", "Saldo EUR-900,00", "01.05.2026 -500,00 €" | minus | Adds it to the quote shown if the model left it out. |
+| "10-12", "10 - 12" | range | Shows it whole. In banking also with the note, except for the exceptions above. |
+| "HF-0000-0827", but not Chinese text before a number | code, never a minus | Does not accept a part of it as a quote. |
+| "- 900 euros for rent" next to another line with a dash, if at least one of these lines has more than an amount | outside banking: point of a list | Leaves the dash out only outside banking. In banking, shows it with the note. |
+| "Rent - 900" | outside banking: dash between words | Leaves the dash out only outside banking. In banking, shows it with the note. |
+| "Balance: - 900", a table cell "- 900", or "10 -12" | unclear | Shows it with the note "This dash can be a minus sign." |
+| Only amounts below each other ("- 900" and "- 500"), or a single line "- 900" (2026-12-30) | unclear | Shows it with the same note. |
+| "Balance - 900", after words such as balance, total or saldo (2026-12-30) | unclear | Shows it with the same note. |
+
+  - If the model's answer leaves out a certain minus of its quote, Zambeel shows a warning and does not change the answer.
+  - **Check:** `tests/test_dashes.py` covers every example in the table, the note and the warning. All tests pass on Linux and Windows. The 18 practice questions run again on the laptop, because the quote check changed after the results of step 12 (done, see the results).
+  - **Results (2026-12-30, reported by the main chat):**
+    - All 41 saved replies of step 12 give the same statuses, quotes and pages with the new code. The models were not asked again for this.
+    - All 425 lines of the test documents are accepted as quotes without a wrong note. None of these documents contains a negative amount.
+    - **Does the model understand the dashes?** In 8 of 9 questions about invented texts, without any extra instruction. This was one run on the laptop, so it is a sign, not proof (F13 of the research log). The one mistake, a debit written "30,00-" that was called a credit, was caught by the warning.
+    - Extra instructions did not help and were not kept. The measurement of step 12 no longer counts for answers, because of the second check. The new one is in part 3.
+    - **Trial of the final check command with the 18 practice questions:** 16 of 16 sources and 2 of 2 refusals were right. No person judged the answers.
+    - **Combination test:** 22 ways to write a sign, 12 beginnings, 8 amounts and 13 endings give 27,456 invented bank statement lines. None loses its dash: 10,098 are shown as a minus, 16,266 with the note, and 1,092 quotes are not accepted (F14 of the research log).
+  - **Known limits (low):**
+    - A range with a word before the dash, such as "10 am-5 pm", rejects a quote that stops inside it.
+    - Words that look like the name of a month can be misread.
+  - **Limits for the test with realistic invented bank statements** (section 5, first entry):
+    - An amount directly after a short date, such as "05/02 500,00-", is not accepted as a quote alone, because "02 500" looks like one number.
+    - These can still hide a minus: em dashes, a text about banking that contains none of the known words, accents stored as separate characters, and more than ten spaces between sign and amount.
+- **Part 2: the final check.** The command is `uv run python tests/final_check.py`. Decided by the project owner on 2026-12-30:
+  - It uses a temporary database with the four original test documents. The two Romanian library files stay in the project, but are not part of the final check for now.
+  - It always asks the 10 final questions in three rounds, and every round must pass. The model is loaded again before each, and the command checks that it was unloaded. The reply to the same question can change after the model is loaded again (step 12).
+  - Code checks the cited place and the refusals. The project owner judges two things for each answer with y or n: is it right, and does the source prove it. The same answer is judged only once. After each judgement the command asks "Save this? (y/n)", so that a typing mistake can be corrected.
+  - Judging can go on after a break with `--continue`, once all rounds have been asked.
+  - Two reports with the model names and the date are saved in the private folder `docs/findings/`. The full one contains the questions and has `DO_NOT_OPEN` in its name. The second one, next to it, leaves them out.
+  - With `--practice`, the command uses the practice questions, to try it.
+  - The main chat does not see the final questions or the full report before the check has passed.
+  - **Check:** on the laptop, in every round, at least 5 of 6 answerable questions are correct with the right citation, and all 4 others have the status refused. The results, model names and date are recorded here, with a full entry in the research log (decision 60).
+  - **First run (2026-12-30): failed** (F15 of the research log). In each of the three rounds, 6 of 6 answers were right, but only 3 of 4 refusals. The question final-10 was answered instead of refused in every round. The project owner described the cause without the question: the answer gave a fact about something similar, not the thing asked for. The final questions stay unseen and unchanged.
+  - **Second run (2026-12-30): passed** (F18 of the research log). In each of the three rounds, 6 of 6 answers and 4 of 4 refusals were right. The project owner judged the answers. The models were `bge-m3` and `qwen3.5:9b`. In every round, the second check (part 3) refused final-10, the question that failed in the first run, and no other question.
+    - **Limits:** these are ten questions about four invented documents, with one language model. It was the second run with the same questions, after the project owner had described the first failure in general words.
+- **Part 3: a second check of every answer.** This is the fix for the failed run, approved by the project owner on 2026-12-30. The code is in `src/zambeel/answers.py`.
+  - After an answer, also one about an unreadable place, the model compares the question with the quotes. If they are about something else, Zambeel refuses. It also refuses if they only give a rule or a maximum, while the question asks what really happened.
+  - The model sees only the question, the quotes, the filename, folders that name a year, and the start of the file. It does not see the answer. Reason: in the trials, the answer misled it.
+  - If one file is stored for several years, only the places with the asked year are shown.
+  - It takes about 2 seconds more per answer. The report of the final check says if this check refused.
+  - **New practice questions:** practice-19 to 26 (decision 14).
+  - **Results (2026-12-30, reported by the main chat, F16 and F17 of the research log):**
+    - **Practice questions:** 25 of 26 were right in each of three rounds, and all six near misses were refused.
+    - **Other questions:** 49 were asked once, and 44 gave the expected result. The check stopped no right answer.
+    - **Still valid:** the three rounds ran before the change "only the asked year is shown". For all 58 checked answers of the measurement, the check still gets exactly the same filename, so no new run is needed.
+    - **Limit:** the wording of the check was chosen with examples that include the six near misses, so this is a sign, not proof.
+  - **Known weaknesses, postponed by the project owner (2026-12-30).** The examples are test questions about the invented documents.
+    - **Soon after step 13:** the model often says "unreadable" without a quote, and Zambeel then says "I don't know". This is step 15.
+    - **Later:** there are too many wrong "I don't know" results. Examples: working from Switzerland, a brother who stays for a month, a lost library book, 24 December as a day off, and the trial period.
+    - **Later:** "Wann schloss die Bibliothek 2024?" (When did the library close in 2024?) is refused by the check, for a file stored under two years.
+    - **Later:** rounded amounts work only sometimes. For example, "20 euros every year" does not find 19.90.
 - **Judge the answers, not only the quotes:** a real quote does not prove that an answer is right. Step 12 showed two weak answers that the quote check cannot find:
   - An answer said "um 9:00 Uhr" (at 9:00) instead of "bis 9:00 Uhr" (by 9:00).
   - The answer about the cat also cites a real sentence from the insurance that does not answer the question.
 - **Count the second tries:** report how often the second try of step 12 runs, and check those answers by hand. It could turn a correct refusal into a wrong answer.
 - **Before the run:** finish all tuning on the practice questions. Test the command itself with the fake model or the practice questions.
-- **Open question, before the run:** is the Romanian pair of decision 13 in the database for the final check, or only the four test documents?
-- **Proposal:** code checks the citations and the refused status, and the project owner judges whether each answer is correct. A citation is right when it names the expected file and contains the fact that answers the question.
-- **Proposal:** record every run, including failures. If the check fails, reproduce the problem with new practice questions, fix it there, and then run the final check again. Change a final question only if it is wrong, and record why.
+- **How the code checks the cited place:** a quote must come from the expected file and share at least some text with the expected passage. This does not prove that the quote contains the fact, so the project owner looks at the quote too.
+- **If the check fails** (decided by the project owner on 2026-12-30): the project owner describes the problem to the main chat without the question itself. It is fixed with new practice questions, so that the final ones stay unseen.
+- **(proposal)** Record every run, including failures. After a fix, run the final check again. Change a final question only if it is wrong, and record why.
+
+### Step 14: Warn about unread parts of Word files
+
+Decided by the project owner on 2026-12-30. It is a small step directly after step 13, on its own branch and with its own pull request.
+
+- **Status:** not started
+- **Goal:** Zambeel warns when a Word file contains something that it cannot read yet: charts, SmartArt diagrams, picture descriptions (alt text), and automatic numbers in pasted shapes. For example: "Warning: report.docx contains a chart that cannot be read yet."
+- **Reason:** today this text is lost without a warning. The code of the DOCX reader was checked for this on 2026-12-30.
+- **Main idea:** a program should say what it cannot do, instead of staying silent.
+- **To decide before building:** decision 51 says that pictures cause no warning. Many pictures may have a description, so the warning could appear often.
+- **Known limit:** warnings are stored during import (decision 26), so files that were imported before this step must be imported again to get the new ones.
+- **Check:** small invented Word files, one for each kind, first show in a test that there is no warning today. After the change, each gives its warning on import, search and ask. The text and warnings of the test documents are unchanged, so that the result of step 13 stays valid. All tests pass on Linux and Windows.
+
+### Step 15: Say when a fact is unreadable
+
+Decided by the project owner on 2026-12-30. It comes after step 14, on its own branch and with its own pull request.
+
+- **Status:** not started
+- **Goal:** if the model reports an unreadable fact without a quote, Zambeel asks it once more for the quote. With a real quote, Zambeel says "The place with the answer was found, but it cannot be read." and shows the passage.
+- **If there is still no quote** (project owner, 2026-12-30): Zambeel says "I don't know". Reason: without a quote there is no proof.
+- **Reason:** "I don't know" hides that the right place was found (decision 25). The model often leaves out the quote (F17 of the research log).
+- **Main idea:** a status from the model is only a claim, so code still needs proof for it.
+- **Check:** the step has its own test questions, about invented documents with unreadable places. A test with the fake model covers both cases, with and without a quote on the second try. A full measurement with the real models shows how many of the questions get the right message, and that right answers and refusals do not get worse. The result goes into the research log (decision 60). All tests pass on Linux and Windows.
 
 ### Step 8d: Read text in Word charts and diagrams
 
-Accepted by the project owner on 2026-12-29. It comes after step 13 and is required before real documents are allowed (section 5, first entry).
+Accepted by the project owner on 2026-12-29. On 2026-12-30 the project owner moved it to later: it is built together with vision and OCR, and with the ability to read charts and graphs. Once step 14 is done, it is no longer required before real documents are allowed (decision 48).
 
-- **Status:** not started
+- **Status:** not started, comes later
+- **Until then:** the texts named in the goal are not read. Step 14 adds a warning about them. It does not cover bullets in pasted shapes or the two postponed findings below (section 5, first entry).
 - **Goal:** the DOCX reader also reads the text in Word charts and SmartArt diagrams, automatic numbers and bullets in pasted shapes, and the descriptions (alt text) of pictures.
 - **Reason:** text must never be ignored (decision 29), and today this text is lost without a warning. Normal code can read it, without a vision model.
 - **Main idea:** a Word file is a package of many parts, and the main text is only one of them.
@@ -412,10 +455,7 @@ Accepted by the project owner on 2026-12-29. It comes after step 13 and is requi
 
 ## 4. Open questions
 
-None of the numbered questions blocks the first milestone. The project owner will answer them later. These choices are scheduled inside a step, and are needed there:
-
-- **Before step 13:** whether the Romanian pair is in the database for the final check.
-- **Before step 13:** how many rounds the final check has, and whether every round must pass.
+None of the numbered questions blocks the first milestone. The project owner will answer them later.
 
 1. If an original file is deleted, should the source viewer show the stored passage instead? Decision 12 is related, but does not answer this.
 2. Where should tasks and reminders appear in the app?
@@ -437,7 +477,9 @@ None of the numbered questions blocks the first milestone. The project owner wil
 The order is not decided, except that everything in the first entry comes before real documents are allowed.
 
 - **Before real documents are allowed** (in addition to the encryption decision, decision 17):
-  - Do step 8d: read text in Word charts and diagrams, and handle its two postponed findings. It comes right after step 13 (decision 7).
+  - Do step 14: warn about the parts of Word files that cannot be read yet. Step 8d itself is no longer required here (decision 48).
+  - **Not decided yet:** the warning of step 14 does not cover three gaps of step 8d, all without a warning today: its two postponed findings (letters read as symbols), and bullets in pasted shapes, which can be ticked boxes. Until the project owner decides, they stay on this list.
+  - **Fixed condition for real bank documents** (project owner, 2026-12-30): a test with realistic invented bank statements and loan contracts as PDFs has passed. Rare formats are handled there, such as "(900,00)", "S" and "H" for debit and credit (German "Soll" and "Haben"), long dashes, a table border between sign and amount, and the limits listed in step 13, part 1.
   - Parse PDFs and Word files in a separate process with time and memory limits.
   - Limit the total extracted text of PDFs. Word files already have a limit (decision 32).
   - Read notes placed on PDF pages, PDF form fields, and Word comments, which now only cause a warning.
@@ -449,9 +491,9 @@ The order is not decided, except that everything in the first entry comes before
     - **Usual Windows numbering (WinAnsi):** € is read as a space, and ↑ as a minus sign.
     - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". An attempt to mark uncertain signs was undone, because it also marked correct bullets and signs in normal PDFs. It covered € ∞ → × • √ ∑ °, which can be mixed up too, and missed 13 others.
     - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
-  - Before real bank documents: keep the minus in quotes such as "-US$900", "-Fr. 900" and "900,00-" (postponed from the fourth review of step 12).
   - **Newly found silent losses** are recorded here (decision 45). None are recorded yet.
 - **OCR:** read scanned documents.
+  - Do step 8d together with vision, OCR and the reading of charts and graphs (decision 7).
   - Send a part that the local vision model cannot read to an online model, only with permission. This comes after real documents are allowed (decision 46).
   - Read the font file included in a PDF, to find the real symbol behind a �.
   - **Other new findings about reading files** are recorded here (decision 45). None are recorded yet.
@@ -494,7 +536,14 @@ The order is not decided, except that everything in the first entry comes before
 - **Audio import:** import existing audio files as a source of knowledge, separate from speaking to Zambeel (see Voice).
 - **Video import:** import existing video files as a source of knowledge.
 - **Voice:** voice notes and spoken corrections.
-- **Event-based knowledge:** facts and events that outlive their source files.
+- **Event-based knowledge** (stage 4 of `docs/CONTEXT.md`): facts and events that outlive their source files.
+  - **Goal** (project owner, 2026-12-30): to the question "What did I buy in November 2025 for 400 euros?", Zambeel answers: "You bought a drone for 399 euros, but in December you got 100 euros cashback, so the final price was 299 euros". The answer links to the receipt and to the reference for the cashback.
+  - **Rules** (project owner, 2026-12-30):
+    - Rounded amounts are accepted, and the answer names the real one.
+    - The month in the question belongs to the purchase. Later events, such as a cashback, return or repair, are found too.
+    - Code calculates, not the model. The calculation is shown, with a source for each amount.
+    - If the link between two facts is unclear, Zambeel says so.
+    - If several purchases fit, all are shown.
 - **Local model for coding:** test a local model for coding, once the project is further along.
 
 ---

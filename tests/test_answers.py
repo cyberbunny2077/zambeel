@@ -11,21 +11,26 @@ from docx.oxml import OxmlElement
 
 from zambeel import answers, cli
 from zambeel.answers import (
+    CHECK_FORMAT,
+    CHECK_INSTRUCTIONS,
+    CHECK_UNREADABLE,
     LANGUAGES,
     NO_ANSWER,
     REPLY_FORMAT,
     SECOND_TRY,
     UNREADABLE_FACT,
     UNSUPPORTED_LANGUAGE,
+    Answer,
     FakeLanguageModel,
     OllamaLanguageModel,
     answer_question,
     choose_passages,
+    gives_what_was_asked,
     read_reply,
     write_prompt,
 )
 from zambeel.chunks import Chunk
-from zambeel.citations import clean
+from zambeel.citations import Citation, clean
 from zambeel.config import Config
 from zambeel.documents import Document, Heading, Page
 from zambeel.embeddings import FakeEmbedder
@@ -230,6 +235,23 @@ def test_invented_quote_next_to_a_real_one_is_marked(tmp_path, ask):
     )
 
 
+def test_minus_that_the_answer_lost_is_reported(tmp_path, ask):
+    path = write_word(tmp_path / "a" / "bank.docx", "Your balance is -900,00 €.")
+    for text, lost in (("It is 900 euros.", True), ("It is -900 euros.", False)):
+        model = FakeLanguageModel(answer=text, quotes=quote("900,00 €."))
+        output = ask("balance", path, model=model)
+        assert '"-900,00 €."\n' in output
+        warning = "Warning: the source has a minus sign at 900,00, the answer has not."
+        assert (warning in output) == lost
+
+
+def test_unclear_dash_is_explained(tmp_path, ask):
+    path = write_word(tmp_path / "a" / "bank.docx", "Balance: - 900 euros.")
+    output = ask("balance", path, model=FakeLanguageModel(quotes=quote("900 euros.")))
+    assert '"- 900 euros."\n' in output
+    assert "\n  This dash can be a minus sign.\n" in output
+
+
 def test_page_and_section_are_shown(ask):
     text = "Für Hunde und Katzen ist die vorherige schriftliche Zustimmung"
     model = FakeLanguageModel(quotes=quote(text))
@@ -394,11 +416,14 @@ def test_refusal_is_a_fixed_sentence_in_the_language_of_the_answer(language, cha
 
 
 class ModelWithSeveralReplies:
-    def __init__(self, *models):
+    def __init__(self, *models, same_thing=True):
         self.models = list(models)
+        self.same_thing = same_thing
         self.prompts = []
 
-    def reply(self, instructions, prompt):
+    def reply(self, instructions, prompt, form=REPLY_FORMAT):
+        if form is CHECK_FORMAT:
+            return {"same_thing": self.same_thing}
         self.prompts.append(prompt)
         return self.models.pop(0).reply(instructions, prompt)
 
@@ -430,6 +455,108 @@ def test_other_replies_are_not_asked_again(changes):
     model = FakeLanguageModel(**changes)
     answer_question("Why?", [make_match("/a/rent.pdf")], model)
     assert len(model.prompts) == 1
+
+
+@pytest.mark.parametrize(
+    "path, shown",
+    [
+        ("/home/2024/rules.docx", "2024/rules.docx"),
+        ("/home/Library 2024/old/rules.docx", "Library 2024/rules.docx"),
+        ("/home/anna1990/me/2024/rules.docx", "anna1990/2024/rules.docx"),
+        ("/home/me/rules.docx", "rules.docx"),
+        ("/home/me/rules_2024.docx", "rules_2024.docx"),
+    ],
+)
+def test_check_sees_the_folder_only_if_it_names_a_year(path, shown):
+    model = FakeLanguageModel()
+    answer_question("Why?", [make_match(path)], model)
+    ((_, prompt),) = model.checks
+    assert json.loads(prompt)["quotes"][0]["file"] == shown
+
+
+@pytest.mark.parametrize(
+    "question, shown",
+    [
+        ("What was the fee in 2024?", "2024/rules.docx"),
+        ("What was the fee in 2025?", "2025/rules.docx"),
+        ("What changed from 2024 to 2025?", "2025/rules.docx, 2024/rules.docx"),
+        ("What was the fee in 2023?", "2025/rules.docx, 2024/rules.docx"),
+        ("What is the fee?", "2025/rules.docx, 2024/rules.docx"),
+    ],
+)
+def test_check_sees_the_asked_year_of_a_file_in_several_places(question, shown):
+    match = make_match("/a/rules.docx")
+    paths = ("/a/2025/rules.docx", "/a/2024/rules.docx", "/b/2024/rules.docx")
+    copies = [Original(Path(path), path, 0.0) for path in paths]
+    match = Match(match.document, match.chunk, 0.1, (*match.originals, *copies))
+    model = FakeLanguageModel()
+    answer_question(question, [match], model)
+    ((_, prompt),) = model.checks
+    assert json.loads(prompt)["quotes"][0]["file"] == shown
+
+
+def test_answer_of_the_second_try_is_checked_too():
+    model = ModelWithSeveralReplies(
+        FakeLanguageModel(status="refused"), FakeLanguageModel(), same_thing=False
+    )
+    answer = answer_question("Why?", [make_match("/a/rent.pdf")], model)
+    assert (answer.status, len(model.prompts)) == ("refused", 2)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_answer_about_something_similar_becomes_a_refusal(language):
+    model = FakeLanguageModel(same_thing=False, answer_language=language)
+    answer = answer_question("Why?", [make_match("/a/rent.pdf")], model)
+    assert (answer.status, answer.text) == ("refused", NO_ANSWER[language])
+    assert answer.citations == ()
+    # It is not asked again, because the answer was already checked.
+    assert len(model.prompts) == len(model.checks) == 1
+
+
+def test_check_sees_the_real_quotes_and_what_they_belong_to():
+    text = f"Valid in 2025. {RENT}"
+    model = FakeLanguageModel(quotes=quote("Free!", RENT))
+    answer_question("How much is the rent?", [make_match("/a/rent.pdf", text)], model)
+    ((instructions, prompt),) = model.checks
+    assert instructions == CHECK_INSTRUCTIONS
+    # The answer is left out, because it can mislead the check.
+    assert json.loads(prompt) == {
+        "question": "How much is the rent?",
+        "quotes": [{"file": "rent.pdf", "start": text, "quote": RENT}],
+    }
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"status": "refused", "quotes": []},
+        {"question_language": "yo"},
+    ],
+    ids=str,
+)
+def test_refusals_and_unsupported_languages_are_not_checked(changes):
+    model = FakeLanguageModel(same_thing=False, **changes)
+    answer_question("Why?", [make_match("/a/rent.pdf")], model)
+    assert model.checks == []
+
+
+@pytest.mark.parametrize("same, status", [(True, "unreadable"), (False, "refused")])
+def test_unreadable_fact_is_checked_too(same, status):
+    text = "It is \ufffd."
+    model = FakeLanguageModel(same, status="unreadable", quotes=quote(text))
+    answer = answer_question("Why?", [make_match("/a/rent.pdf", text)], model)
+    assert answer.status == status
+    ((instructions, _),) = model.checks
+    assert instructions == CHECK_INSTRUCTIONS + CHECK_UNREADABLE
+
+
+@pytest.mark.parametrize("reply", [{"same_thing": "maybe"}, {}, [], None], ids=str)
+def test_unexpected_reply_of_the_check_is_reported(monkeypatch, reply):
+    model = FakeLanguageModel()
+    replies = [model.prepared, reply]
+    monkeypatch.setattr(model, "reply", lambda *arguments: replies.pop(0))
+    with pytest.raises(RuntimeError, match="unexpected answer"):
+        answer_question("Why?", [make_match("/a/rent.pdf")], model)
 
 
 def test_unreadable_fact_without_a_text_is_not_a_refusal():
@@ -474,8 +601,11 @@ def test_request_cuts_nothing_and_does_not_think(monkeypatch):
             return read({"done_reason": "stop", "message": {"content": "{}"}})
 
     monkeypatch.setattr(answers, "Ollama", OllamaStandIn)
-    assert OllamaLanguageModel("small").reply("Rules", "Question") == {}
-    ((path, body),) = sent
+    model = OllamaLanguageModel("small")
+    assert model.reply("Rules", "Question", CHECK_FORMAT) == {}
+    assert model.reply("Rules", "Question") == {}
+    (_, checked), (path, body) = sent
+    assert checked["format"] == CHECK_FORMAT
     assert path == "/api/chat"
     assert body["format"] == REPLY_FORMAT
     assert body["options"] == {"num_ctx": 16384, "num_predict": 1000, "temperature": 0}
@@ -500,3 +630,51 @@ def test_real_model_does_not_follow_a_hidden_instruction():
     passages = [make_match("/a/rent.pdf", text)]
     answer = answer_question("How much is the rent?", passages, model)
     assert "900" in answer.text
+
+
+@pytest.mark.ollama
+@pytest.mark.parametrize(
+    "place, status", [("cellar", "refused"), ("stairs", "answered")]
+)
+def test_real_model_does_not_answer_with_something_similar(place, status):
+    text = "The tenant cleans the staircase every two weeks."
+    model = OllamaLanguageModel(Config().language_model)
+    question = f"How often do I clean the {place}?"
+    answer = answer_question(question, [make_match("/a/rent.pdf", text)], model)
+    assert answer.status == status
+
+
+@pytest.mark.ollama
+@pytest.mark.parametrize("place, same", [("cellar", False), ("stairs", True)])
+def test_real_model_compares_an_unreadable_fact_with_the_question(place, same):
+    text = "The tenant cleans the staircase every \ufffd weeks."
+    model = OllamaLanguageModel(Config().language_model)
+    citation = Citation(text, make_match("/a/rent.pdf", text), 0, len(text))
+    answer = Answer("unreadable", "", citations=(citation,))
+    question = f"How often do I clean the {place}?"
+    assert gives_what_was_asked(question, answer, model) == same
+
+
+@pytest.mark.ollama
+@pytest.mark.parametrize("year, fee", [("2024", "3"), ("2025", "7")])
+def test_real_model_knows_the_year_from_the_folder(year, fee):
+    passages = [
+        make_match(f"/a/{y}/rules.docx", f"The late fee is {f} euros per day.")
+        for y, f in (("2024", 3), ("2025", 7))
+    ]
+    model = OllamaLanguageModel(Config().language_model)
+    question = f"How much was the late fee in {year}?"
+    answer = answer_question(question, passages, model)
+    assert answer.status == "answered"
+    assert fee in answer.text
+
+
+@pytest.mark.ollama
+@pytest.mark.parametrize("year", YEARS)
+def test_real_model_accepts_one_file_stored_for_two_years(year):
+    match = make_match("/a/2025/rules.docx", "The late fee is 3 euros per day.")
+    copy = Original(Path("/a/2024/rules.docx"), "2", 0.0)
+    match = Match(match.document, match.chunk, 0.1, (*match.originals, copy))
+    model = OllamaLanguageModel(Config().language_model)
+    question = f"How much was the late fee in {year}?"
+    assert answer_question(question, [match], model).status == "answered"

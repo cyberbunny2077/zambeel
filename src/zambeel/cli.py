@@ -17,6 +17,7 @@ from zambeel.answers import (
 )
 from zambeel.citations import Citation, find_similar
 from zambeel.config import config_path, database_path, load_config
+from zambeel.dashes import find_lost_minus
 from zambeel.documents import UNREADABLE
 from zambeel.embeddings import OllamaEmbedder
 from zambeel.importer import import_file
@@ -147,6 +148,9 @@ def run_ask(question: str) -> None:
         show(answer.guess)
     if any(citation.match is None for citation in answer.citations):
         show("Part of this answer has no proof in your documents.")
+    negative = [number for quote in answer.citations for number in quote.negative]
+    for number in find_lost_minus(answer.text, negative):
+        show(f"Warning: the source has a minus sign at {number}, the answer has not.")
     if answer.citations:
         show("")
         show("Source:" if len(answer.citations) == 1 else "Sources:")
@@ -188,6 +192,8 @@ def show_citation(citation: Citation) -> None:
     place = [f"page {citation.page}"] if citation.page else []
     place += [f'section "{citation.heading}"'] if citation.heading else []
     show_places(citation.match, place)
+    if citation.unclear_dash:
+        show("  This dash can be a minus sign.")
     if UNREADABLE in citation.text:
         show(f"  This quote has text that cannot be read, shown as {UNREADABLE}.")
 

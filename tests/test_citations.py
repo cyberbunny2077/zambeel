@@ -60,18 +60,8 @@ def test_quote_that_is_not_in_the_text_is_not_real(quote):
         ("Le loyer est de 1", "Le loyer est de 1 900 euros"),
         ("900 Franken", "Die Miete beträgt 1'900 Franken"),
         ("Ruhe bis 9", "Ruhe bis 9:30"),
-        ("5 °C warm", "Es ist -5 °C warm"),
         ("12 Euro", "Tabelle 1 2 Euro"),
         ("La casa", "La casa\u0306"),
-        ("€900", "Balance: -€900"),
-        ("900 euros", "Balance: -€900 euros"),
-        ("€ 900,00", "Saldo: -€ 900,00"),
-        ("900 fällig", "Saldo: -€ 900 fällig"),
-        ("CHF 900", "Saldo: -CHF 900"),
-        ("900 fällig", "Saldo: -CHF 900 fällig"),
-        ("￥900", "余额：－￥900"),
-        ("900 euros", "1\u00ad900 euros"),
-        ("900 euros", "Balance: \u2010900 euros"),
         ("图书馆开放到9", "图书馆开放到9：30"),
         ("900元", "1，900元"),
         ("refundable deposit", "a non\u2011refundable deposit"),
@@ -160,15 +150,6 @@ def test_unreadable_text_on_the_page_before_does_not_change_the_place():
     )
     citation = cite("They need consent.", match)
     assert (citation.page, citation.heading) == (2, "Pets")
-
-
-def test_dash_before_a_number_is_shown():
-    """It can be a minus or the start of a point in a list."""
-    assert cite("900 euros", make_match("Balance: - 900 euros")).text == "- 900 euros"
-    assert cite("€900", make_match("Balance: \u2212 €900")).text == "\u2212 €900"
-    assert cite("900 due", make_match("Balance: - €900 due")).text == "- €900 due"
-    assert cite("900 due", make_match("Balance: - CHF 900 due")).text == "- CHF 900 due"
-    assert cite("Pets", make_match("Rules: - Pets")).text == "Pets"
 
 
 @pytest.mark.parametrize("filler", [" ", "\n", "\u0306", "\u200b", "\ufffd", "-", "<"])
