@@ -27,12 +27,14 @@ def find(passage, text):
 
 @pytest.mark.parametrize("question", load_answerable(), ids=lambda q: q["id"])
 def test_passage_is_found_with_its_page_and_heading(question):
-    document = read_document(FIXTURES / question["file"])
-    match = find(question["passage"], document.text)
+    # Some questions expect passages from several files.
+    for expected in question.get("passages", [question]):
+        document = read_document(FIXTURES / expected["file"])
+        match = find(expected["passage"], document.text)
 
-    assert match
-    assert document.page_at(match.start()) == question.get("page")
-    assert document.heading_at(match.start()) == question["heading"]
+        assert match
+        assert document.page_at(match.start()) == expected.get("page")
+        assert document.heading_at(match.start()) == expected["heading"]
 
 
 def test_docx_table_row_stays_together():

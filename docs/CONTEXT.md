@@ -148,7 +148,7 @@ New extensions implement a plugin interface and do not require changes to existi
 **Current starting point, confirmed on 2026-12-22 in `docs/PLAN.md`:**
 
 - **First milestone:** import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, ask a question on the command line, and get a cited answer or "I don't know".
-- **Embedding model:** `qwen3-embedding:0.6b` on the CPU (Central Processing Unit), to be compared with `bge-m3` on invented German and English documents before indexing a lot.
+- **Embedding model:** `bge-m3` on the CPU (Central Processing Unit). It was chosen on 30 December 2026, after a comparison with `qwen3-embedding:0.6b` on invented German, English and Romanian documents.
 - **Language model:** `qwen3.5:9b`, set in configuration.
 
 ---
@@ -162,7 +162,7 @@ The target hardware is a consumer laptop with an RTX 4070 laptop GPU (Graphics P
 | Model runtime | Ollama | Kept. It serves both the standard and the uncensored models, so switching is a configuration change. |
 | Language model, standard profile | `qwen3.5:9b` (Qwen 3.5, 9 billion parameters) | Replaces Mistral 7B and Qwen2.5 7B. Apache 2.0 licence, 256K-token trained context, about 6.6 GB download at 4-bit. Alternatives: `gemma4:e4b` (Gemma 4) and `granite4.1:8b` (IBM Granite 4.1, 5.3 GB, aimed at RAG). |
 | Language model, uncensored profile | `huihui_ai/qwen3.5-abliterated:9b` | The same base model with its refusal behaviour removed. Alternative pair: `huihui_ai/gemma-4-abliterated:e4b` with `gemma4:e4b`. |
-| Embeddings | `qwen3-embedding:0.6b` to start, `bge-m3` as the alternative | Both are multilingual. `qwen3-embedding:0.6b` gives the best quality per gigabyte of VRAM and a 32K-token context. `bge-m3` supports dense and sparse (keyword) retrieval in one model, with an 8K-token context. |
+| Embeddings | `bge-m3`, with `qwen3-embedding:0.6b` as the alternative | `bge-m3` found the right passage first more often in our own test. Both are multilingual. `qwen3-embedding:0.6b` gives the best quality per gigabyte of VRAM and a 32K-token context. `bge-m3` supports dense and sparse (keyword) retrieval in one model, with an 8K-token context. |
 | Reranker (optional) | Qwen3-Reranker-0.6B or bge-reranker-v2-m3, run from Python (Hugging Face Transformers) | A reranker re-scores the top retrieved chunks before they reach the language model, which improves citation precision. Neither is available in Ollama. |
 | Document parsing | pypdfium2 for PDF, python-docx for DOCX | Chosen in step 5 of `docs/PLAN.md` (decision 27), because both reproduced the test documents exactly and in order. Docling keeps PDF table columns, but it mixed up clauses and misplaced tables. |
 | OCR (later milestone) | PaddleOCR-VL-1.6 (0.9 billion parameters) or Docling's built-in OCR, with Tesseract 5 and OCRmyPDF as a CPU (Central Processing Unit) baseline | Published OCR benchmarks cover only Chinese and English. Test German scans before choosing. |
@@ -207,7 +207,7 @@ The target hardware is a consumer laptop with an RTX 4070 laptop GPU (Graphics P
 
 ## 11. Project status (December 2026)
 
-The core has not been built yet. The planner agent keeps `docs/PLAN.md` up to date.
+Importing documents and searching them works on the command line. Written answers with citations come next. The planner agent keeps `docs/PLAN.md` up to date.
 
 ---
 
