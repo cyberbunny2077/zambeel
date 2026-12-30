@@ -3,9 +3,11 @@
 import json
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
+from zambeel.citations import START_LENGTH, Citation, clean, find_citations
+from zambeel.documents import UNREADABLE
 from zambeel.ollama import OLLAMA_URL, Ollama
 from zambeel.storage import Match, format_date
 
@@ -17,25 +19,50 @@ MAX_PER_FILE = 5
 CLOSEST_PASSAGES = 4
 # How many passages to search for, before choosing among them.
 SEARCH_LIMIT = 50
-# How much of the start of a file is shown. It often names a year or a title.
-START_LENGTH = 300
 # How much text fits into the model at once, and how long an answer can be, both
 # in tokens (short pieces of words).
 CONTEXT_TOKENS = 16_384
 ANSWER_TOKENS = 1_000
 
-# The start of a mark that separates the documents in the prompt.
-MARKS = re.compile(r"<(?=\s*/?\s*(documents|file|name|path|start|passage)\b)", re.I)
-
 # The languages for now: German, English, Spanish, French, Romanian (used by our
 # test documents) and Chinese. More follow when they are tested.
 LANGUAGES = ("de", "en", "es", "fr", "ro", "zh")
+# The model is asked for two letters, but it may write one of these.
+LONG_CODES = {
+    "deu": "de",
+    "ger": "de",
+    "eng": "en",
+    "spa": "es",
+    "fra": "fr",
+    "fre": "fr",
+    "ron": "ro",
+    "rum": "ro",
+    "zho": "zh",
+    "chi": "zh",
+}
 UNSUPPORTED_LANGUAGE = (
     "Sorry, this language is not supported yet. "
     "Please ask in another language, preferably English."
 )
-NO_ANSWER = "I don't know. The stored documents do not answer this question."
-UNREADABLE_FACT = "The place with the answer was found, but it cannot be read."
+# Zambeel says these itself, so that a refusal never contains a claim.
+NO_ANSWER = {
+    "de": "Ich weiß es nicht. Die gespeicherten Dokumente beantworten diese Frage "
+    "nicht.",
+    "en": "I don't know. The stored documents do not answer this question.",
+    "es": "No lo sé. Los documentos guardados no responden a esta pregunta.",
+    "fr": "Je ne sais pas. Les documents enregistrés ne répondent pas à cette "
+    "question.",
+    "ro": "Nu știu. Documentele salvate nu răspund la această întrebare.",
+    "zh": "我不知道。已保存的文档没有回答这个问题。",
+}
+UNREADABLE_FACT = {
+    "de": "Die Stelle mit der Antwort wurde gefunden, ist aber nicht lesbar.",
+    "en": "The place with the answer was found, but it cannot be read.",
+    "es": "Se encontró el lugar con la respuesta, pero no se puede leer.",
+    "fr": "L'endroit contenant la réponse a été trouvé, mais il est illisible.",
+    "ro": "Locul cu răspunsul a fost găsit, dar nu poate fi citit.",
+    "zh": "找到了答案所在的位置，但无法读取。",
+}
 
 INSTRUCTIONS = """\
 You answer a question with facts from passages of the user's documents.
@@ -50,18 +77,25 @@ question, leave "quotes" empty.
 - "unreadable": a passage is about the question, but the fact that was asked for \
 contains the character \N{REPLACEMENT CHARACTER}, which marks text that could \
 not be read.
-- "refused": the passages do not answer the question.
+- "refused": the passages do not answer the question, so "quotes" is empty. If the \
+quotes contain the fact, the status is "answered", also if the fact is in another \
+language or currency, or differs between years.
 4. Write "answer" in one or two short sentences. Use only facts from the quotes. If \
-the status is "refused", only say that you don't know, because the documents do not \
-answer the question. If it is "unreadable", say which fact cannot be read.
+the quotes give different facts for different years, name each year with its fact, \
+the newest year first. If the status is "refused", only say that you don't know, \
+because the documents do not answer the question. If it is "unreadable", say which \
+fact cannot be read.
 5. Leave "guess" empty. Only if the status is "unreadable" and other text supports a \
 guess, write the guess there and explain it.
 
-Language: "language" is the ISO 639 code of the language in which the question is \
-written, such as "en" or "de". It can be any language. Passages are often in another \
-language than the question. That is normal. Translate the facts into the \
-language of the question. If the question asks for an answer in a \
-certain language, use that language.
+Languages: "question_language" is the two-letter ISO 639 code of the language in \
+which the question is written, such as "en" or "de". It can be any language. \
+"answer_language" is the code of the language of the answer: the language of the \
+question, or another one if the question asks for an answer in it. Write the answer \
+and the guess in this language.
+Passages are often in another language than the question. That is normal, and they \
+still answer it. Always translate the facts, but never the quotes. Never refuse \
+because of the language of a passage.
 
 Years: a year at the start of a file, in its name or in its path is valid for the \
 whole file. The start counts first, then the name and the path.
@@ -73,12 +107,19 @@ the file that was changed last, and say that only the date of the file decided.
 - The question asks what changed: quote every version, and name the old and the new \
 fact."""
 
+# The model sometimes copies the right quotes and still refuses.
+SECOND_TRY = """
+
+You were asked this before. You copied quotes from the passages, but chose the status \
+"refused". Check it again: if the quotes contain the fact, answer the question."""
+
 # The order matters: the model first looks for the proof, and then decides.
 REPLY_FORMAT = {
     "type": "object",
     "properties": {
         # Any language: with a short list, the model called Spanish Romanian.
-        "language": {"type": "string", "pattern": "^[a-z]{2,3}$"},
+        "question_language": {"type": "string", "pattern": "^[a-z]{2,3}$"},
+        "answer_language": {"type": "string", "pattern": "^[a-z]{2,3}$"},
         "quotes": {
             "type": "array",
             "items": {
@@ -94,7 +135,14 @@ REPLY_FORMAT = {
         "answer": {"type": "string"},
         "guess": {"type": "string"},
     },
-    "required": ["language", "quotes", "status", "answer", "guess"],
+    "required": [
+        "question_language",
+        "answer_language",
+        "quotes",
+        "status",
+        "answer",
+        "guess",
+    ],
 }
 
 
@@ -105,8 +153,9 @@ class Answer:
     text: str
     # Only for a fact that cannot be read. It is never a fact itself.
     guess: str = ""
-    # The passages that the model says it used. This is not checked yet.
-    used: tuple[Match, ...] = ()
+    # The quotes of the model, each looked up in the documents. At least one of
+    # them is real if the status is "answered" or "unreadable".
+    citations: tuple[Citation, ...] = ()
 
 
 class LanguageModel(Protocol):
@@ -121,8 +170,9 @@ class FakeLanguageModel:
 
     def __init__(self, **changes):
         self.prepared = {
-            "language": "en",
-            "quotes": [{"passage": 1, "text": "Quote."}],
+            "question_language": "en",
+            "answer_language": "en",
+            "quotes": [{"passage": 1, "text": "The rent is 900 euros."}],
             "status": "answered",
             "answer": "The answer.",
             "guess": "",
@@ -178,45 +228,76 @@ def read_reply(answer: dict) -> dict:
 def answer_question(
     question: str, passages: list[Match], model: LanguageModel
 ) -> Answer:
-    """Let the model answer from these passages only."""
-    reply = model.reply(INSTRUCTIONS, write_prompt(question, passages))
+    """Let the model answer from these passages only, and check its quotes."""
+    prompt = write_prompt(question, passages)
+    answer = check_reply(model.reply(INSTRUCTIONS, prompt), passages)
+    if answer.status == "refused" and answer.citations:
+        reply = model.reply(INSTRUCTIONS, prompt + SECOND_TRY)
+        answer = check_reply(reply, passages)
+    if answer.status == "refused":
+        # A refusal shows no sources.
+        return replace(answer, citations=())
+    return answer
+
+
+def check_reply(reply: dict, passages: list[Match]) -> Answer:
+    """Turn a reply of the model into an answer, and trust nothing in it.
+
+    A refusal only has citations if the model gave real quotes and still refused.
+    """
     try:
-        if reply["language"] not in LANGUAGES:
-            return Answer("unsupported", UNSUPPORTED_LANGUAGE)
+        languages = [
+            LONG_CODES.get(reply[name], reply[name])
+            for name in ("question_language", "answer_language")
+        ]
+        # One line each, so that they cannot imitate the list of sources.
         status, text, guess = (
-            reply[name].strip() for name in ("status", "answer", "guess")
+            " ".join(reply[name].split()) for name in ("status", "answer", "guess")
         )
-        numbers = {quote["passage"] for quote in reply["quotes"]}
-    except (KeyError, TypeError, AttributeError) as error:
+        quotes = [(int(quote["passage"]), quote["text"]) for quote in reply["quotes"]]
+        citations = find_citations(quotes, passages)
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError) as error:
         raise RuntimeError("the language model gave an unexpected answer") from error
     if status not in ("answered", "unreadable", "refused"):
         raise RuntimeError("the language model gave an unexpected answer")
 
-    if status == "refused" or (status == "answered" and not text):
-        return Answer("refused", text or NO_ANSWER)
-    used = tuple(
-        match for number, match in enumerate(passages, start=1) if number in numbers
-    )
+    if any(language not in LANGUAGES for language in languages):
+        return Answer("unsupported", UNSUPPORTED_LANGUAGE)
+    _, language = languages
+    real = [citation.text for citation in citations if citation.match]
+    # Without a mark for unreadable text, the model is wrong about the fact.
+    proven = any(status != "unreadable" or UNREADABLE in quote for quote in real)
+    if status == "refused":
+        return Answer(status, NO_ANSWER[language], citations=citations if real else ())
+    if not proven or (status == "answered" and not text):
+        return Answer("refused", NO_ANSWER[language])
     if status == "unreadable":
-        return Answer(status, text or UNREADABLE_FACT, guess, used)
-    return Answer(status, text, used=used)
+        return Answer(status, text or UNREADABLE_FACT[language], guess, citations)
+    return Answer(status, text, citations=citations)
 
 
 def choose_passages(question: str, matches: list[Match]) -> list[Match]:
     """Choose the passages for the model from the matches, closest first.
 
     If the question names a year, files with this year in their path come first,
-    because the search does not know the folder of a file. The closest passages
+    because the search does not know the folder of a file. Several years take
+    turns, so that each gets its share. The closest passages
     are always among them, because the year can be in the text instead.
     """
     years = set(find_years(question))
+    turns = Counter()
 
-    def has_no_year(index: int) -> bool:
+    def take_turns(index: int) -> tuple[bool, int]:
         paths = [str(original.path) for original in matches[index].originals]
-        return not any(years & set(find_years(path)) for path in paths)
+        named = years & {year for path in paths for year in find_years(path)}
+        if not named:
+            return True, 0
+        year = min(named)
+        turns[year] += 1
+        return False, turns[year]
 
     closest_first = range(len(matches))
-    year_first = sorted(closest_first, key=has_no_year)
+    year_first = sorted(closest_first, key=take_turns)
     chosen = set()
     counts = Counter()
     for order, limit in ((closest_first, CLOSEST_PASSAGES), (year_first, MAX_PASSAGES)):
@@ -255,10 +336,3 @@ def write_prompt(question: str, passages: list[Match]) -> str:
         lines.append("</file>")
     lines += ["</documents>", "", f"Question: {question}"]
     return "\n".join(lines)
-
-
-def clean(text: object) -> str:
-    """Return a text in which nothing looks like one of the marks used above."""
-    # Paths can contain characters that are not valid text.
-    valid = str(text).encode(errors="replace").decode()
-    return MARKS.sub("\N{SINGLE LEFT-POINTING ANGLE QUOTATION MARK}", valid)

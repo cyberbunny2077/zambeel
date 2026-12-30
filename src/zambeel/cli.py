@@ -15,7 +15,9 @@ from zambeel.answers import (
     answer_question,
     choose_passages,
 )
+from zambeel.citations import Citation, find_similar
 from zambeel.config import config_path, database_path, load_config
+from zambeel.documents import UNREADABLE
 from zambeel.embeddings import OllamaEmbedder
 from zambeel.importer import import_file
 from zambeel.storage import Match, SqliteStorage, format_date
@@ -130,32 +132,36 @@ def run_search(question: str) -> None:
 
 
 def run_ask(question: str) -> None:
-    passages = choose_passages(question, find_matches(question, SEARCH_LIMIT))
+    matches = find_matches(question, SEARCH_LIMIT)
+    passages = choose_passages(question, matches)
     model = OllamaLanguageModel(load_config(config_path()).language_model)
     show("Looking for the answer. The first one can take some minutes.", sys.stderr)
     answer = answer_question(question, passages, model)
 
-    for line in answer.text.splitlines():
-        show(line)
+    show(answer.text)
     if answer.status == "unsupported":
         return
     if answer.guess:
         show("")
         show("This is only a guess, please check it:")
-        for line in answer.guess.splitlines():
-            show(line)
-    if answer.used:
+        show(answer.guess)
+    if any(citation.match is None for citation in answer.citations):
+        show("Part of this answer has no proof in your documents.")
+    if answer.citations:
         show("")
-        show("From these files (quotes are not checked yet):")
-        for match in one_per_file(answer.used):
-            show_places(match)
-    elif answer.status != "refused":
+        show("Source:" if len(answer.citations) == 1 else "Sources:")
+    for citation in answer.citations:
+        show_citation(citation)
+    similar = find_similar(answer.citations, matches)
+    if similar:
         show("")
-        show("The model named no source, so please check this answer.")
+        show("Other files you may have meant:")
+    for match in similar:
+        show_places(match)
     # A warning matters even if the model did not use the file.
     warnings = [
         f"Warning: {match.document.filename} {warning}"
-        for match in one_per_file(passages)
+        for match in one_per_file([*passages, *similar])
         for warning in match.document.warnings
     ]
     if warnings:
@@ -172,13 +178,30 @@ def one_per_file(matches: Iterable[Match]) -> list[Match]:
     return list(first.values())
 
 
-def show_places(match: Match) -> None:
-    """Show the name of a file and every place where it was found."""
-    show(match.document.filename)
+def show_citation(citation: Citation) -> None:
+    """Show a quote as it is in the file, and where it was found."""
+    # One line, so that a document cannot imitate the list of sources.
+    show(f'"{citation.text}"')
+    if citation.match is None:
+        show("  Not found in your documents.")
+        return
+    place = [f"page {citation.page}"] if citation.page else []
+    place += [f'section "{citation.heading}"'] if citation.heading else []
+    show_places(citation.match, place)
+    if UNREADABLE in citation.text:
+        show(f"  This quote has text that cannot be read, shown as {UNREADABLE}.")
+
+
+def show_places(match: Match, place: Iterable[str] = ()) -> None:
+    """Show the name of a file and every path where it was found.
+
+    The place says where something is inside the file, such as its page.
+    """
+    show(", ".join([match.document.filename, *place]))
     for original in match.originals:
-        # The file may have changed since then, so name the version.
+        # The date is that of the import. The file may have changed since then.
         date = format_date(original.modified).removeprefix("on ")
-        show(f"  imported from {original.path}, version of {date}")
+        show(f"  imported from {original.path}, last changed on {date}")
 
 
 def show_file(ranked: list[tuple[int, Match]]) -> None:
