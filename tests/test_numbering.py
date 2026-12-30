@@ -224,6 +224,10 @@ def test_list_rules_can_come_from_a_list_style(word, read):
         ("Wingdings", "\uf0a8", "☐"),
         ("Arial", "☒", "☒"),
         ("Arial", "Note:", "Note:"),
+        ("Arial", "√", "√"),
+        ("Symbol", "\uf0d6", "√"),
+        ("Arial", "x", "x"),
+        ("Arial", "■", "■"),
         ("Webdings", "\uf061", UNREADABLE),
     ],
 )

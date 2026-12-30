@@ -249,11 +249,12 @@ def test_text_in_a_pasted_shape_is_read(word, read):
 @pytest.mark.parametrize(
     "text, expected",
     [
-        ("à", "→"),
-        ("þ Pets", "☑ Pets"),
+        # A single letter can be a word, such as "à" in French.
+        ("à la carte", f"{UNREADABLE} la carte"),
+        ("þ Pets", f"{UNREADABLE} Pets"),
         ("¨ Pets", "☐ Pets"),
         ("\uf0fePets", "☑Pets"),
-        ("Kündigung à Miete", "Kündigung → Miete"),
+        ("Kündigung à Miete", f"Kündigung {UNREADABLE} Miete"),
         ("Übergabe, § 8, 3 × 4, 20 °C", "Übergabe, § 8, 3 × 4, 20 °C"),
         ("é Pets", f"{UNREADABLE} Pets"),
     ],
