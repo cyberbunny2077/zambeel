@@ -12,6 +12,7 @@ class Config:
     """The settings, with the values used when the file does not set them."""
 
     embedding_model: str = "bge-m3"
+    language_model: str = "qwen3.5:9b"
 
 
 def config_path() -> Path:

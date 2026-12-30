@@ -4,6 +4,7 @@ import os
 import sqlite3
 import unicodedata
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
@@ -372,6 +373,14 @@ def simplify(filename: str) -> str:
     stored as one character or as "u" with two dots, which is common on a Mac.
     """
     return unicodedata.normalize("NFC", filename).casefold()
+
+
+def format_date(seconds: float) -> str:
+    try:
+        return datetime.fromtimestamp(seconds).strftime("%Y-%m-%d %H:%M")
+    except (OSError, OverflowError, ValueError):
+        # A file can have an impossible date.
+        return "on an unknown date"
 
 
 def describe(model: EmbeddingModel) -> str:

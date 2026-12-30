@@ -1,17 +1,12 @@
 """Turn texts into vectors that represent their meaning."""
 
 import hashlib
-import json
-from http.client import HTTPException
 from typing import Protocol
-from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from zambeel.ollama import OLLAMA_URL, Ollama
 from zambeel.storage import EmbeddingModel
 
-OLLAMA_URL = "http://127.0.0.1:11434"
 BATCH_SIZE = 16
-TIMEOUT_SECONDS = 300
 
 
 class Embedder(Protocol):
@@ -40,25 +35,14 @@ class FakeEmbedder:
         return vector
 
 
-class NoRedirects(HTTPRedirectHandler):
-    """Refuses to be sent on to another address."""
-
-    def redirect_request(self, *args):
-        return None
-
-
 class OllamaEmbedder:
     """An embedder that uses a model in Ollama, on the CPU."""
 
     def __init__(self, model_name: str, url: str = OLLAMA_URL):
-        self.url = url
-        # Ollama treats "bge-m3" and "bge-m3:latest" as the same model.
-        self.name = model_name if ":" in model_name else f"{model_name}:latest"
-        # Texts must go straight to Ollama: no proxies and no redirects.
-        self.opener = build_opener(ProxyHandler({}), NoRedirects)
+        self.ollama = Ollama(model_name, url)
         self.model = EmbeddingModel(
-            name=self.name,
-            version=self._find_version(),
+            name=self.ollama.name,
+            version=self.ollama.version,
             dimensions=len(self.embed(["test"])[0]),
         )
 
@@ -66,11 +50,11 @@ class OllamaEmbedder:
         vectors = []
         for first in range(0, len(texts), BATCH_SIZE):
             batch = texts[first : first + BATCH_SIZE]
-            answer = self._call(
+            answer = self.ollama.call(
                 "/api/embed",
-                "embeddings",
+                read_vectors,
                 {
-                    "model": self.name,
+                    "model": self.ollama.name,
                     "input": batch,
                     # Report texts that are too long instead of cutting them.
                     "truncate": False,
@@ -83,34 +67,6 @@ class OllamaEmbedder:
             vectors += answer
         return vectors
 
-    def _find_version(self) -> str:
-        """Return the fingerprint that Ollama gives this exact model."""
-        for model in self._call("/api/tags", "models"):
-            if model["name"] == self.name:
-                if model.get("remote_host") or model.get("remote_model"):
-                    raise RuntimeError(f"{self.name} does not run on this computer")
-                return model["digest"]
-        raise RuntimeError(
-            f"the model {self.name} is missing, get it with: ollama pull {self.name}"
-        )
 
-    def _call(self, path: str, key: str, body: dict | None = None) -> list:
-        """Send a request to Ollama and return this part of its answer."""
-        data = None if body is None else json.dumps(body).encode()
-        request = Request(
-            self.url + path, data, headers={"Content-Type": "application/json"}
-        )
-        try:
-            with self.opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-                return json.load(response)[key]
-        except HTTPError as error:
-            message = error.read().decode(errors="replace")
-            raise RuntimeError(f"Ollama reported an error: {message}") from error
-        except TimeoutError as error:
-            raise RuntimeError("Ollama took too long to answer") from error
-        except (OSError, HTTPException) as error:
-            raise RuntimeError(
-                "Ollama cannot be reached, start it with: ollama serve"
-            ) from error
-        except (ValueError, KeyError, TypeError) as error:
-            raise RuntimeError("Ollama gave an unexpected answer") from error
+def read_vectors(answer: dict) -> list[list[float]]:
+    return [[float(number) for number in vector] for vector in answer["embeddings"]]

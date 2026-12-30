@@ -6,7 +6,7 @@ from threading import Event, Thread
 
 import pytest
 
-from zambeel import embeddings
+from zambeel import ollama
 from zambeel.config import Config
 from zambeel.embeddings import FakeEmbedder, OllamaEmbedder
 
@@ -39,6 +39,8 @@ class OllamaStandIn(BaseHTTPRequestHandler):
             self.answer(200, "<html>", raw=True)
         elif "wrong JSON" in body["input"]:
             self.answer(200, {"something": "else"})
+        elif "wrong vectors" in body["input"]:
+            self.answer(200, {"embeddings": [None]})
         elif "vector missing" in body["input"]:
             self.answer(200, {"embeddings": []})
         elif "redirect" in body["input"]:
@@ -116,6 +118,7 @@ def test_ollama_must_use_the_cpu_and_not_cut_texts(server):
         ("too long", "exceeds the context length"),
         ("not JSON", "unexpected answer"),
         ("wrong JSON", "unexpected answer"),
+        ("wrong vectors", "unexpected answer"),
         ("vector missing", "one vector per text"),
         ("redirect", "reported an error"),
         ("disconnect", "cannot be reached"),
@@ -124,7 +127,7 @@ def test_ollama_must_use_the_cpu_and_not_cut_texts(server):
 )
 def test_problems_with_ollama_are_reported(server, monkeypatch, text, message):
     embedder = OllamaEmbedder("small", server.url)
-    monkeypatch.setattr(embeddings, "TIMEOUT_SECONDS", 0.5)
+    monkeypatch.setattr(ollama, "TIMEOUT_SECONDS", 0.5)
     with pytest.raises(RuntimeError, match=message):
         embedder.embed([text])
 
@@ -148,6 +151,11 @@ def test_missing_model_is_reported(server):
         OllamaEmbedder("other", server.url)
 
 
+def test_other_computer_is_refused():
+    with pytest.raises(ValueError, match="is not on this computer"):
+        OllamaEmbedder("small", "http://192.168.0.2:11434")
+
+
 def test_stopped_ollama_is_reported():
     # Nothing can listen on port 0, so this connection always fails.
     with pytest.raises(RuntimeError, match="ollama serve"):
@@ -169,5 +177,5 @@ def test_real_model_finds_the_meaning_on_the_cpu():
     assert distance(question, pets) < distance(question, rent)
     assert distance(question, haustiere) < distance(question, rent)
 
-    loaded = embedder._call("/api/ps", "models")
-    assert [m["size_vram"] for m in loaded if m["name"] == embedder.name] == [0]
+    loaded = embedder.ollama.call("/api/ps", lambda answer: answer["models"])
+    assert [m["size_vram"] for m in loaded if m["name"] == embedder.model.name] == [0]

@@ -1,5 +1,6 @@
 # Practice questions: use these as often as needed for tuning.
 # The passage is copied exactly from the document, in the document's language.
+# needs = "all": every passage of the question is expected. "any": one is enough.
 
 [[questions]]
 id = "practice-1"
@@ -96,7 +97,6 @@ heading = "Gym Membership Contract"
 passage = "Membership number: HF-0000-0827"
 
 # Questions about two versions of the same rules, in Romanian.
-# needs = "all": every passage below is expected. "any": one of them is enough.
 # The file of 2024 uses the older letters ş and ţ, and the file of 2025 ș and ț.
 
 [[questions]]
