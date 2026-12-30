@@ -24,15 +24,18 @@ NAMESPACES = {
     "dgm": f"{OPEN_XML}/drawingml/2006/diagram",
     "mc": f"{OPEN_XML}/markup-compatibility/2006",
     "r": f"{OPEN_XML}/officeDocument/2006/relationships",
+    "w14": "http://schemas.microsoft.com/office/word/2010/wordml",
     "v": "urn:schemas-microsoft-com:vml",
     "o": "urn:schemas-microsoft-com:office:office",
 }
 CHART = '<c:chart r:id="rId9"/>'
 WINGDINGS = '<a:rPr><a:sym typeface="Wingdings"/></a:rPr>'
 DESCRIPTION = "contains a picture description that cannot be read yet"
-LETTERS = "contains letters that may have been read as symbols, please check them"
+MARKED = "contains unreadable characters, marked with \ufffd"
 BULLETS = "contains checkboxes or unknown bullets in shapes that were not read"
 NUMBERS = "contains automatic numbers in shapes that were not read"
+FORM = "contains form fields that were not read"
+INK = "contains handwriting that cannot be read yet"
 DRAWN = "contains a watermark or drawn text that was not read"
 
 
@@ -101,7 +104,10 @@ def read(tmp_path):
         (old_shape(settings='alt="Rent table"'), DESCRIPTION),
         (shape("Pay", '<a:buAutoNum type="arabicPeriod"/>'), NUMBERS),
         (bullet("þ", "Wingdings"), BULLETS),
-        (shape("Loyer à Paris", font=WINGDINGS), LETTERS),
+        (shape("Loyer à Paris", font=WINGDINGS), MARKED),
+        ('<w:object><w:control r:id="rId9"/></w:object>', FORM),
+        (drawing('<w14:contentPart r:id="rId9"/>'), INK),
+        (old_shape('<o:ink i="AAAA"/>'), INK),
         (
             '<w:object><o:OLEObject ProgID="Excel.Sheet.12" r:id="rId9"/></w:object>',
             "contains an embedded file that cannot be read yet",
@@ -257,7 +263,7 @@ def test_only_bullets_that_can_say_something_cause_a_warning(
 @pytest.mark.parametrize(
     "text, font, expected, warns",
     [
-        ("Loyer à Paris", WINGDINGS, "Loyer → Paris", True),
+        ("Loyer à Paris", WINGDINGS, "Loyer \ufffd Paris", True),
         ("Loyer à Paris", "", "Loyer à Paris", False),
         ("Kündigung", WINGDINGS, "Kündigung", False),
         # This number can only be a symbol.
@@ -265,18 +271,19 @@ def test_only_bullets_that_can_say_something_cause_a_warning(
         ("ü", '<a:rPr><a:latin typeface="Wingdings"/></a:rPr>', "✓", False),
     ],
 )
-def test_letter_read_as_a_symbol_causes_a_warning(read, text, font, expected, warns):
+def test_letter_that_can_be_a_symbol_is_marked(read, text, font, expected, warns):
     document = read(shape(text, font=font))
     assert document.text == f"Text.\n{expected}\n"
-    assert document.warnings == ((LETTERS,) if warns else ())
+    assert document.warnings == ((MARKED,) if warns else ())
 
 
-def test_letter_after_a_split_word_causes_a_warning(read):
+def test_letter_after_a_split_word_is_marked(read):
     pieces = "".join(
         f"<a:r>{WINGDINGS}<a:t>{text}</a:t></a:r>" for text in ("Men", "ü")
     )
     document = read(drawing(f"<a:txBody><a:p>{pieces}</a:p></a:txBody>"))
-    assert document.warnings == (LETTERS,)
+    assert document.text == "Text.\nMen\ufffd\n"
+    assert document.warnings == (MARKED,)
 
 
 def test_file_with_only_a_chart_says_why_it_has_no_text(read):

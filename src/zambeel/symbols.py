@@ -62,6 +62,9 @@ SYMBOL_FONTS = {
     "symbol": SYMBOL,
     "zapfdingbats": {},
 }
+# Bullets that only decorate the text. All others can say something, such as "x".
+# "■" is not one of them, because it can be a filled box in a checklist.
+DECORATION = set("•●○◦∙·▪▫◆◇❖►▶▸‣➢➤→»›*o-‐–—−")
 
 
 # PDF files write some of the font names differently.

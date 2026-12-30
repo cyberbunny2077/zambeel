@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
@@ -18,9 +18,22 @@ from zambeel.documents import (
     UnreadableFile,
     mark_unreadable,
 )
+from zambeel.links import (
+    LINK_ID,
+    add_place,
+    load_addresses,
+    read_command,
+    show_address,
+)
 from zambeel.numbering import Label, ListCounter, ListRules, get_font, is_on
-from zambeel.symbols import translate_symbols
-from zambeel.unread import find_unread_parts
+from zambeel.symbols import DECORATION, translate_symbols
+from zambeel.unread import (
+    DRAWING_DETAILS,
+    DRAWINGS,
+    OLD_SHAPE,
+    PART_DETAILS,
+    find_unread_parts,
+)
 
 MEGABYTE = 1_000_000
 BLOCK_SIZE = MEGABYTE
@@ -31,18 +44,24 @@ MAX_UNPACKED_TEXT_SIZE = 50 * MEGABYTE
 MAX_TEXT_LENGTH = 50_000_000
 # How many styles can be based on each other.
 MAX_LINKED_STYLES = 50
+# How much text of a link is compared with its address: pieces, and characters.
+MAX_LINK_PIECES = 100
+MAX_LINK_TEXT = 2_000
 # How PNG, JPEG, GIF, EMF and TIFF pictures start. Text never starts like this.
 PICTURE_STARTS = (b"\x89PNG", b"\xff\xd8", b"GIF8", b"\x01\0\0\0", b"II*\0", b"MM\0*")
 
 RUN = qn("w:r")
 PARAGRAPH, TABLE, ROW, CELL = qn("w:p"), qn("w:tbl"), qn("w:tr"), qn("w:tc")
 TEXT_BOX = qn("w:txbxContent")
+# These can be between two parts of a link, and show nothing.
+INVISIBLE = {qn("w:bookmarkStart"), qn("w:bookmarkEnd"), qn("w:proofErr")}
 MATH = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 MATH_TEXT = f"{MATH}t"
 # Shapes pasted from PowerPoint or Excel store their text in another way.
 DRAWING = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 SHAPE_TEXT = f"{DRAWING}txBody"
 SHAPE_PARAGRAPH = f"{DRAWING}p"
+SHAPE_LINK = f"{DRAWING}hlinkClick"
 # A sign that stands alone, such as "à", and not a letter in "Kündigung". Signs
 # such as "§" are left out, because they also stand alone in normal text.
 LONE_SIGN = re.compile(
@@ -78,9 +97,6 @@ WARNINGS = {
         f"{MATH}oMath",
     ],
 }
-# Bullets that say something, because a checklist can use them. All other
-# bullets only decorate the text.
-BOXES_AND_TICKS = set("☐☑☒□■❑❒✓✔✕✖✗✘✅❌")
 # Deleted text, settings, and second copies of text boxes for old programs.
 SKIPPED = {
     qn("w:del"),
@@ -97,7 +113,7 @@ SKIPPED = {
 
 def read_docx(path: Path) -> Document:
     file = docx.Document(unpack_safely(path))
-    parts = load_parts(file)
+    parts, addresses = load_parts(file)
 
     notes = {
         (kind, note.get(qn("w:id"))): note
@@ -107,7 +123,7 @@ def read_docx(path: Path) -> Document:
     }
     styles = Styles(file.styles.element.style_lst)
     rules = ListRules(parts.pop("numbering"), styles)
-    shared = Shared(styles, notes)
+    shared = Shared(styles, notes, addresses)
     body = TextCollector(shared, ListCounter(rules))
 
     # Headers and footers come first, so that they get no wrong heading.
@@ -130,10 +146,8 @@ def read_docx(path: Path) -> Document:
         if any(next(root.iter(*tags), None) is not None for root in roots)
     ]
     warnings += find_unread_parts(roots, is_skipped)
-    if shared.has_uncertain_letters:
-        warnings.append(
-            "contains letters that may have been read as symbols, please check them"
-        )
+    if shared.open_commands:
+        warnings.append("contains damaged fields, so addresses of links may be missing")
     if any(has_number_fields(root) for root in roots):
         warnings.append("contains numbers from old Word fields that were not read")
     if styles.too_many_parents:
@@ -186,10 +200,14 @@ def unpack_safely(path: Path) -> BytesIO:
     return copy
 
 
-def load_parts(file) -> dict[str, list]:
-    """Return the content of the headers, footers, notes and list rules."""
+def load_parts(file) -> tuple[dict[str, list], dict]:
+    """Return the content of the headers, footers, notes and list rules.
+
+    The second value holds the addresses of the links in each part.
+    """
     kinds = ("header", "footer", "footnotes", "endnotes", "numbering")
     parts = {kind: [] for kind in kinds}
+    addresses = {file.element: load_addresses(file.part)}
     loaded = set()
     for relation in file.part.rels.values():
         kind = relation.reltype.rsplit("/", 1)[-1]
@@ -199,8 +217,10 @@ def load_parts(file) -> dict[str, list]:
         part = relation.target_part
         if part.partname not in loaded:
             loaded.add(part.partname)
-            parts[kind].append(parse_xml(part.blob))
-    return parts
+            root = parse_xml(part.blob)
+            parts[kind].append(root)
+            addresses[root] = load_addresses(part)
+    return parts, addresses
 
 
 def has_number_fields(root) -> bool:
@@ -274,14 +294,28 @@ class Shared:
 
     styles: Styles
     notes: dict
+    # The addresses of the links in each part, by the first element of the part.
+    addresses: dict
     text_length: int = 0
-    # If a letter such as "à" was read as a symbol, because it stands alone.
-    has_uncertain_letters: bool = False
+    # How many fields have a command that is not complete.
+    open_commands: int = 0
 
     def add_length(self, text: str) -> None:
         self.text_length += len(text)
         if self.text_length > MAX_TEXT_LENGTH:
             raise UnreadableFile("it contains too much text")
+
+
+@dataclass
+class Field:
+    """A command of Word, such as a link. Its result follows as normal text."""
+
+    # The paragraph where it starts, and its place in the pieces of this paragraph.
+    paragraph: int
+    start: int
+    command: list[str] = field(default_factory=list)
+    # If the command is not complete yet.
+    is_command: bool = True
 
 
 class TextCollector:
@@ -308,6 +342,17 @@ class TextCollector:
         self.lines = []
         self.headings = []
         self.length = 0
+        # The number and the text of the current paragraph so far.
+        self.paragraph = 0
+        self.pieces = []
+        # The fields that are open, and those of them whose command is not complete.
+        # A field can be inside the command of another one.
+        self.fields = []
+        self.commands = []
+        # Where a link starts that continues in the next element.
+        self.link_start = None
+        # The addresses that were already read in the current drawing.
+        self.drawing_addresses = set()
 
     def add_line(self, line: str) -> None:
         self.lines.append(line)
@@ -328,8 +373,11 @@ class TextCollector:
         style_id = get_style(paragraph, "w:pPr", "w:pStyle")
         if style_id not in self.styles.by_id:
             style_id = self.styles.default_id
-        pieces = self.read_text(paragraph, extras, style_id)
-        text = mark_unreadable("".join(pieces)).strip()
+        self.paragraph += 1
+        self.pieces = []
+        for piece in self.read_text(paragraph, extras, style_id):
+            self.pieces.append(piece)
+        text = mark_unreadable("".join(self.pieces)).strip()
         label = self.read_label(paragraph, style_id, text)
         self.shared.add_length(label + text)
         if text:
@@ -349,9 +397,20 @@ class TextCollector:
         self.counter, self.continues = main
 
     def read_shape_paragraph(self, paragraph) -> None:
-        pieces = []
+        pieces = self.pieces = []
+        start, address = 0, ""
         for piece in paragraph.iter(f"{DRAWING}t", f"{DRAWING}br"):
-            if piece.tag == f"{DRAWING}br":
+            is_break = piece.tag == f"{DRAWING}br"
+            run = piece if is_break else piece.getparent()
+            link = run.find(f"{DRAWING}rPr/{SHAPE_LINK}")
+            next_address = "" if link is None else self.find_address(link)
+            if is_break and run.find(f"{DRAWING}rPr") is None:
+                next_address = address
+            if next_address != address:
+                # A link can be split into several pieces.
+                pieces.append(self.show_link(address, start))
+                start, address = len(pieces), next_address
+            if is_break:
                 pieces.append("\n")
                 continue
             text = translate_symbols(piece.text or "", get_shape_font(piece, "latin"))
@@ -362,6 +421,7 @@ class TextCollector:
                     text,
                 )
             )
+        pieces.append(self.show_link(address, start))
         text = mark_unreadable("".join(pieces)).strip()
         self.shared.add_length(text)
         if text:
@@ -370,9 +430,8 @@ class TextCollector:
     def read_lone_sign(self, sign: str, font: str | None) -> str:
         """Read a sign of a pasted shape, which can be a letter or a symbol."""
         symbol = translate_symbols(sign, font)
-        if sign.isalpha() and symbol != sign:
-            self.shared.has_uncertain_letters = True
-        return symbol
+        # A wrong symbol is worse than a mark, so "à" does not become "→".
+        return UNREADABLE if sign.isalpha() and symbol != sign else symbol
 
     def read_label(self, paragraph, style_id: str | None, text: str) -> str:
         """Return the number or bullet that Word shows before a paragraph."""
@@ -424,11 +483,7 @@ class TextCollector:
             )
         )
         text = mark_unreadable(translate_text(label.text, basic, other)).strip()
-        # A bullet of several characters can be a word, such as "Note:".
-        is_plain = len(text) == 1 and text != UNREADABLE
-        if label.level.kind == "bullet" and is_plain and text not in BOXES_AND_TICKS:
-            return "•"
-        return text
+        return "•" if label.level.kind == "bullet" and text in DECORATION else text
 
     def read_text(
         self, element, extras: list, style_id: str | None, fonts: tuple = (None, None)
@@ -441,6 +496,11 @@ class TextCollector:
             if child.tag in SKIPPED:
                 continue
             if child.tag in (qn("w:t"), MATH_TEXT):
+                if self.commands and not self.fields[-1].is_command:
+                    # The result of a field inside the command of another one.
+                    # It is also read as text, because a damaged field would
+                    # otherwise hide all text after it.
+                    self.commands[-1].command.append(child.text or "")
                 yield translate_text(child.text or "", *fonts)
             elif child.tag == RUN:
                 fonts_here = self.find_fonts(child, style_id)
@@ -451,6 +511,26 @@ class TextCollector:
                 yield read_symbol(child)
             elif child.tag == qn("w:checkBox"):
                 yield read_checkbox(child)
+            elif child.tag == qn("w:hyperlink"):
+                start = self.link_start
+                start = len(self.pieces) if start is None else start
+                self.link_start = None
+                yield from self.read_text(child, extras, style_id, fonts)
+                if self.continues_link(child):
+                    self.link_start = start
+                else:
+                    address, place = self.find_target(child)
+                    yield self.show_link(add_place(address, place), start)
+            elif child.tag == qn("w:fldSimple"):
+                start = len(self.pieces)
+                yield from self.read_text(child, extras, style_id, fonts)
+                yield self.show_link(read_command(child.get(qn("w:instr"), "")), start)
+            elif child.tag == qn("w:instrText"):
+                if self.commands:
+                    self.commands[-1].command.append(child.text or "")
+            elif child.tag == qn("w:fldChar"):
+                yield from self.read_text(child, extras, style_id, fonts)
+                yield self.read_field_mark(child.get(qn("w:fldCharType")))
             elif child.tag in (TEXT_BOX, SHAPE_TEXT):
                 extras.append(child)
             elif child.tag in NOTE_KINDS:
@@ -460,7 +540,85 @@ class TextCollector:
                 if note is not None:
                     extras.append(note)
             else:
+                if child.tag in DRAWINGS:
+                    self.drawing_addresses = set()
+                if address := self.find_drawing_address(child):
+                    yield self.show_link(address, len(self.pieces))
                 yield from self.read_text(child, extras, style_id, fonts)
+
+    def read_field_mark(self, kind: str | None) -> str:
+        """Open or close a field. At its end, return the address of a link."""
+        if kind == "begin":
+            self.fields.append(Field(self.paragraph, len(self.pieces)))
+            self.commands.append(self.fields[-1])
+            self.shared.open_commands += 1
+            return ""
+        if kind not in ("separate", "end") or not self.fields:
+            return ""
+        field = self.fields[-1]
+        if field.is_command:
+            field.is_command = False
+            self.commands.pop()
+            self.shared.open_commands -= 1
+        if kind == "separate":
+            return ""
+        self.fields.pop()
+        if self.commands:
+            # Word does not show what is inside the command of another field.
+            return ""
+        # Only the text of this paragraph can be compared with the address.
+        start = field.start if field.paragraph == self.paragraph else 0
+        return self.show_link(read_command("".join(field.command)), start)
+
+    def find_target(self, link) -> tuple[str, str | None]:
+        """Return the address of a link, and the place inside the page."""
+        return self.find_address(link), link.get(qn("w:anchor"))
+
+    def continues_link(self, link) -> bool:
+        """Say if the next element is another part of the same link."""
+        following = link.getnext()
+        while following is not None and following.tag in INVISIBLE:
+            following = following.getnext()
+        return (
+            following is not None
+            and following.tag == link.tag
+            and self.find_target(following) == self.find_target(link)
+        )
+
+    def find_address(self, link) -> str:
+        """Return the address of a link that names an entry in the list."""
+        root = link.getroottree().getroot()
+        return self.shared.addresses.get(root, {}).get(link.get(LINK_ID), "")
+
+    def find_drawing_address(self, element) -> str:
+        """Return the address behind a picture or shape.
+
+        Word often stores it for the whole drawing and again for the picture in it.
+        """
+        if not isinstance(element.tag, str):
+            return ""
+        if element.tag.startswith(OLD_SHAPE):
+            return element.get("href", "")
+        if element.tag != DRAWING_DETAILS and not element.tag.endswith(PART_DETAILS):
+            return ""
+        link = element.find(SHAPE_LINK)
+        address = "" if link is None else self.find_address(link)
+        if address in self.drawing_addresses:
+            return ""
+        self.drawing_addresses.add(address)
+        return address
+
+    def show_link(self, address: str, start: int) -> str:
+        """Return an address to add, if the text since `start` does not show it."""
+        if not address:
+            return ""
+        # A harmful file could make this compare the same long text again and again.
+        start = max(start, len(self.pieces) - MAX_LINK_PIECES)
+        pieces = [piece[-MAX_LINK_TEXT:] for piece in self.pieces[start:]]
+        address = show_address(address, "".join(pieces)[-MAX_LINK_TEXT:])
+        # A harmful file could use one long address for very many links.
+        self.shared.add_length(address)
+        return address
 
     def is_heading(self, style_id: str | None) -> bool:
         styles = self.styles.with_parents(style_id)
@@ -486,6 +644,13 @@ class TextCollector:
             return
         self.continues_in_table |= self.continues
         self.continues = False
+        for name in ("w:tblCaption", "w:tblDescription"):
+            setting = table.find(f"{qn('w:tblPr')}/{qn(name)}")
+            text = "" if setting is None else setting.get(qn("w:val"), "")
+            text = mark_unreadable(" ".join(text.split()))
+            if text:
+                self.shared.add_length(text)
+                self.add_line(text)
         for cells in rows:
             if len(cells) == 1:
                 # Such tables are often only a frame around normal text.

@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable, Iterator
 
 from docx.oxml.ns import qn
 
-from zambeel.symbols import translate_symbols
+from zambeel.symbols import DECORATION, translate_symbols
 
 OPEN_XML = "http://schemas.openxmlformats.org/drawingml/2006"
 CHARTS = {
@@ -17,6 +17,10 @@ EMBEDDED_FILE = "{urn:schemas-microsoft-com:office:office}OLEObject"
 OLD_SHAPE = "{urn:schemas-microsoft-com:vml}"
 # Word draws a watermark as text along a path.
 DRAWN_TEXT = f"{OLD_SHAPE}textpath"
+# A form field of the kind ActiveX, which can contain a small program.
+FORM_FIELD = qn("w:control")
+# Handwriting, in the new and the old form.
+HANDWRITING = ("}contentPart", "{urn:schemas-microsoft-com:office:office}ink")
 
 DRAWINGS = {qn("wp:inline"), qn("wp:anchor")}
 # The name and description of a whole drawing, and of each picture or shape in it.
@@ -31,9 +35,6 @@ SHAPE_SETTINGS = {
     f"{SHAPE}{name}"
     for name in ("pPr", "defPPr", *(f"lvl{level}pPr" for level in range(1, 10)))
 }
-# Bullets that only decorate the text. All others can say something, such as "x".
-# "■" is not one of them, because it can be a filled box in a checklist.
-DECORATION = set("•●○◦∙·▪▫◆◇❖►▶▸‣➢➤→»›*o-‐–—−")
 
 
 def find_unread_parts(roots: Iterable, is_skipped: Callable) -> list[str]:
@@ -43,6 +44,7 @@ def find_unread_parts(roots: Iterable, is_skipped: Callable) -> list[str]:
     """
     charts = diagrams = descriptions = files = 0
     has_numbers = has_bullets = has_drawn_text = False
+    has_form_fields = has_handwriting = False
     for root in roots:
         for element, is_described in find_visible(root, is_skipped):
             tag = element.tag
@@ -52,6 +54,8 @@ def find_unread_parts(roots: Iterable, is_skipped: Callable) -> list[str]:
             descriptions += has_description(element, is_described)
             has_numbers |= tag == SHAPE_NUMBER
             has_bullets |= tag in SHAPE_SETTINGS and has_special_bullet(element)
+            has_form_fields |= tag == FORM_FIELD
+            has_handwriting |= tag.endswith(HANDWRITING)
             has_drawn_text |= tag == DRAWN_TEXT and has_text(element, "string")
 
     warnings = [
@@ -72,6 +76,10 @@ def find_unread_parts(roots: Iterable, is_skipped: Callable) -> list[str]:
         )
     if has_drawn_text:
         warnings.append("contains a watermark or drawn text that was not read")
+    if has_form_fields:
+        warnings.append("contains form fields that were not read")
+    if has_handwriting:
+        warnings.append("contains handwriting that cannot be read yet")
     return warnings
 
 
