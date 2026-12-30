@@ -4,6 +4,7 @@ import argparse
 import sqlite3
 import sys
 import unicodedata
+from contextlib import closing
 from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 from zambeel.config import config_path, database_path, load_config
 from zambeel.embeddings import OllamaEmbedder
 from zambeel.importer import import_file
+from zambeel.storage import Match, SqliteStorage
 
 
 def main() -> None:
@@ -26,13 +28,18 @@ def main() -> None:
     commands = parser.add_subparsers(title="commands", dest="command")
     importing = commands.add_parser("import", help="read a file and store it")
     importing.add_argument("file", type=Path, help="a PDF or DOCX file")
+    searching = commands.add_parser("search", help="find passages about a question")
+    searching.add_argument("question", help="the question, in quotation marks")
 
     arguments = parser.parse_args()
     if arguments.command is None:
         parser.print_help()
         return
     try:
-        run_import(arguments.file)
+        if arguments.command == "import":
+            run_import(arguments.file)
+        else:
+            run_search(arguments.question)
     except KeyboardInterrupt:
         fail("stopped")
     except FileNotFoundError as error:
@@ -79,6 +86,54 @@ def run_import(path: Path) -> None:
         show(f"- {namesake.path}{note}, last changed {date}")
     for warning in result.document.warnings:
         show(f"Warning: {name} {warning}")
+
+
+def run_search(question: str) -> None:
+    if not question.strip():
+        raise ValueError("the question is empty")
+    nothing_stored = "no documents are stored yet, add one with: zambeel import"
+    database = database_path()
+    if not database.exists():
+        raise ValueError(nothing_stored)
+    embedder = OllamaEmbedder(load_config(config_path()).embedding_model)
+    with closing(SqliteStorage(database, embedder.model)) as storage:
+        matches = storage.find_closest(embedder.embed([question])[0])
+    if not matches:
+        raise ValueError(nothing_stored)
+
+    # The files in the order of their best passage. The same content is stored
+    # only once, so its fingerprint stands for the file.
+    files: dict[str, list[tuple[int, Match]]] = {}
+    for rank, match in enumerate(matches, start=1):
+        files.setdefault(match.originals[0].fingerprint, []).append((rank, match))
+    for number, ranked in enumerate(files.values()):
+        if number == 0:
+            show("Most likely file:")
+        elif number == 1:
+            show("Other files you may have meant:")
+        show("")
+        show_file(ranked)
+
+
+def show_file(ranked: list[tuple[int, Match]]) -> None:
+    """Show a file with its places, its warnings and the passages found in it."""
+    document = ranked[0][1].document
+    show(document.filename)
+    for original in ranked[0][1].originals:
+        # The file may have changed since then, so name the version.
+        date = format_date(original.modified).removeprefix("on ")
+        show(f"  imported from {original.path}, version of {date}")
+    for warning in document.warnings:
+        show(f"  Warning: {document.filename} {warning}")
+    for rank, match in ranked:
+        chunk = match.chunk
+        place = [f"page {chunk.page}"] if chunk.page else []
+        # A passage can go on into the next sections.
+        place += [f'starts in section "{chunk.heading}"'] if chunk.heading else []
+        show(f"  {rank}. {', '.join(place) or 'passage'}")
+        for line in chunk.text.splitlines():
+            show(f"     {line}")
+    show("")
 
 
 def format_date(seconds: float) -> str:

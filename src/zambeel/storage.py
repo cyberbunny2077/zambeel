@@ -12,8 +12,9 @@ import sqlite_vec
 from zambeel.chunks import Chunk
 from zambeel.documents import Document, Heading, Page
 
-# Increase this whenever the tables below change.
-SCHEMA_VERSION = 2
+# Increase this whenever the tables below change, or the text that the vectors
+# are made from (see "add_context" in importer.py).
+SCHEMA_VERSION = 3
 # How long to wait if another import is saving at the same moment.
 WAIT_SECONDS = 30
 # SQLite files can carry a number that says which program they belong to.
@@ -90,6 +91,8 @@ class Match:
     document: Document
     chunk: Chunk
     distance: float
+    # Every place where the document was found, the latest change first.
+    originals: tuple[Original, ...]
 
 
 class Storage(Protocol):
@@ -221,8 +224,15 @@ class SqliteStorage:
         ).fetchall()
 
         matches = []
+        # Several chunks can come from one document, so load each only once.
+        loaded = {}
         for document_id, start, end, distance in rows:
-            document = self._load_document(document_id)
+            if document_id not in loaded:
+                loaded[document_id] = (
+                    self._load_document(document_id),
+                    self._load_originals(document_id),
+                )
+            document, originals = loaded[document_id]
             chunk = Chunk(
                 text=document.text[start:end],
                 start=start,
@@ -230,7 +240,7 @@ class SqliteStorage:
                 page=document.page_at(start),
                 heading=document.heading_at(start),
             )
-            matches.append(Match(document, chunk, distance))
+            matches.append(Match(document, chunk, distance, originals))
         return matches
 
     def _delete_document(self, fingerprint: str) -> dict[bytes, float]:
@@ -278,6 +288,18 @@ class SqliteStorage:
             warnings=tuple(text for (text,) in warnings),
         )
 
+    def _load_originals(self, document_id: int) -> tuple[Original, ...]:
+        rows = self.connection.execute(
+            """
+            SELECT originals.path, documents.fingerprint, originals.modified
+            FROM documents JOIN originals ON originals.document_id = documents.id
+            WHERE documents.id = ?
+            ORDER BY originals.modified DESC, originals.path
+            """,
+            (document_id,),
+        )
+        return tuple(Original(Path(os.fsdecode(path)), *rest) for path, *rest in rows)
+
     def _has_tables(self) -> bool:
         """Say if the database is already set up. Refuse files of other programs."""
         message = f"{self.path} is not a Zambeel database"
@@ -311,11 +333,21 @@ class SqliteStorage:
             )
 
     def _check_info(self, model: EmbeddingModel) -> None:
-        version = self.connection.execute("SELECT schema_version FROM info").fetchone()
-        if version != (SCHEMA_VERSION,):
+        (version,) = self.connection.execute(
+            "SELECT schema_version FROM info"
+        ).fetchone()
+        if version > SCHEMA_VERSION:
             raise ValueError(
-                f"the database has schema version {version[0]}, "
-                f"but this Zambeel needs version {SCHEMA_VERSION}"
+                "the database was made by a newer Zambeel (schema version "
+                f"{version}, not {SCHEMA_VERSION}), so update Zambeel to use it"
+            )
+        if version < SCHEMA_VERSION:
+            raise ValueError(
+                "the database was made by an older Zambeel (schema version "
+                f"{version}, not {SCHEMA_VERSION}), so nothing was changed. Move "
+                f"{self.path} to another place and import your documents again. Do "
+                "not delete the old database: it still contains the text of your "
+                "documents."
             )
         saved = EmbeddingModel(
             *self.connection.execute(

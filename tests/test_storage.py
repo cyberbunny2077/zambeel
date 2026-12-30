@@ -106,12 +106,17 @@ def test_another_embedding_model_is_refused(path, other):
     assert "Do not delete the old database" in str(error.value)
 
 
-def test_another_schema_version_is_refused(path):
+@pytest.mark.parametrize(
+    "version, message",
+    [(1, "Do not delete the old database"), (99, "update Zambeel")],
+    ids=["older", "newer"],
+)
+def test_another_schema_version_is_refused(path, version, message):
     with closing(SqliteStorage(path, MODEL)) as storage:
         with storage.connection as db:
-            db.execute("UPDATE info SET schema_version = 99")
+            db.execute("UPDATE info SET schema_version = ?", (version,))
 
-    with pytest.raises(ValueError, match="schema version 99"):
+    with pytest.raises(ValueError, match=message):
         SqliteStorage(path, MODEL)
 
 

@@ -8,7 +8,7 @@ from contextlib import closing
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from zambeel.chunks import split_document
+from zambeel.chunks import Chunk, split_document
 from zambeel.documents import UNREADABLE, Document
 from zambeel.embeddings import Embedder
 from zambeel.readers import MAX_FILE_SIZE, read_document
@@ -17,6 +17,8 @@ from zambeel.storage import Original, SqliteStorage
 # Linux allows filenames that are not valid text. Python shows such parts as
 # these characters, which cannot be saved or printed.
 INVALID_TEXT = re.compile("[\ud800-\udfff]+")
+# Enough for a title. More would hide the meaning of the passage itself.
+MAX_TITLE_LENGTH = 200
 
 
 @dataclass(frozen=True)
@@ -58,11 +60,22 @@ def import_file(
     embedder = create_embedder()
     make_private(database)
     with closing(SqliteStorage(database, embedder.model)) as storage:
-        vectors = embedder.embed([chunk.text for chunk in chunks])
+        vectors = embedder.embed([add_context(document, chunk) for chunk in chunks])
         # Saving comes last, so that an error always means nothing was saved.
         namesakes = storage.find_namesakes(originals)
         earlier_places = storage.save_document(document, chunks, vectors, originals)
     return ImportResult(document, len(chunks), paths, earlier_places, namesakes)
+
+
+def add_context(document: Document, chunk: Chunk) -> str:
+    """Return the text that the vector of a chunk is made from.
+
+    A passage such as "The loan lasts 14 days" does not say that it is from 2024,
+    but the name or the title of the file often does. The stored text and quotes
+    stay as they are.
+    """
+    title = document.headings[0].text if document.headings else ""
+    return f"{document.filename}\n{title[:MAX_TITLE_LENGTH]}\n\n{chunk.text}"
 
 
 def find_paths(path: Path) -> list[Path]:

@@ -14,9 +14,10 @@ import pytest
 from docx.oxml import OxmlElement
 
 from zambeel import cli, importer
+from zambeel.chunks import split_document
 from zambeel.config import Config
 from zambeel.embeddings import FakeEmbedder
-from zambeel.importer import find_paths, import_file
+from zambeel.importer import add_context, find_paths, import_file
 from zambeel.readers import read_document
 from zambeel.storage import SqliteStorage
 
@@ -109,6 +110,17 @@ def test_imported_passage_can_be_found(database):
     matches = search(database, "During a pause, the member pays €5.00 per month")
     assert any("2. During a pause" in match.chunk.text for match in matches)
     assert matches[0].document.filename == path.name
+
+
+def test_context_is_the_filename_and_the_title(tmp_path):
+    document = read_document(FIXTURES / "biblioteca_2024.docx")
+    chunk = split_document(document)[1]
+    start = "biblioteca_2024.docx\nRegulile bibliotecii\n\n"
+    assert add_context(document, chunk) == start + chunk.text
+
+    without_title = read_document(write_word(tmp_path / "rent.docx", "Pay."))
+    (chunk,) = split_document(without_title)
+    assert add_context(without_title, chunk) == "rent.docx\n\n\nPay.\n"
 
 
 def find_places(database):

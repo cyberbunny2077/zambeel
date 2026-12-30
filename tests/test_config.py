@@ -7,14 +7,14 @@ from zambeel.config import Config, config_path, database_path, load_config
 
 def test_defaults_are_used_without_a_file(tmp_path):
     config = load_config(tmp_path / "missing.toml")
-    assert config == Config(embedding_model="qwen3-embedding:0.6b")
+    assert config == Config(embedding_model="bge-m3")
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
 def test_model_name_comes_from_the_file(tmp_path, encoding):
     path = tmp_path / "config.toml"
-    path.write_text('embedding_model = "bge-m3"\n', encoding=encoding)
-    assert load_config(path).embedding_model == "bge-m3"
+    path.write_text('embedding_model = "other"\n', encoding=encoding)
+    assert load_config(path).embedding_model == "other"
 
 
 @pytest.mark.parametrize(

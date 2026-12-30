@@ -60,3 +60,211 @@ language = "en"
 question = "How many weeks of parental leave does my employment contract give me?"
 answerable = false
 reason = "The employment contract covers holiday and illness, but not parental leave."
+
+# Questions about exact details, such as a number.
+
+[[questions]]
+id = "practice-7"
+language = "de"
+question = "Was steht in § 11 des Mietvertrags?"
+answerable = true
+expected_answer = "Für die Untervermietung ist die schriftliche Zustimmung der Vermieterin nötig. Besuch darf bis zu sechs Wochen bleiben."
+document_language = "de"
+needs = "all"
+
+[[questions.passages]]
+file = "mietvertrag.pdf"
+page = 3
+heading = "§ 11 Untervermietung"
+passage = "Die Untervermietung der Wohnung oder einzelner Zimmer benötigt die schriftliche Zustimmung der Vermieterin."
+
+[[questions.passages]]
+file = "mietvertrag.pdf"
+page = 3
+heading = "§ 11 Untervermietung"
+passage = "Besuch darf ohne Zustimmung bis zu sechs Wochen am Stück bleiben."
+
+[[questions]]
+id = "practice-8"
+language = "en"
+question = "What does the number HF-0000-0827 stand for?"
+answerable = true
+expected_answer = "It is the membership number of the gym contract."
+file = "gym_membership.docx"
+document_language = "en"
+heading = "Gym Membership Contract"
+passage = "Membership number: HF-0000-0827"
+
+# Questions about two versions of the same rules, in Romanian.
+# needs = "all": every passage below is expected. "any": one of them is enough.
+# The file of 2024 uses the older letters ş and ţ, and the file of 2025 ș and ț.
+
+[[questions]]
+id = "practice-9"
+language = "ro"
+question = "Câte cărți pot împrumuta de la bibliotecă?"
+answerable = true
+expected_answer = "5 cărți."
+document_language = "ro"
+tests = "same in both years"
+needs = "any"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "5 Împrumut"
+passage = "Puteţi împrumuta 5 cărţi."
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "5 Împrumut"
+passage = "Puteți împrumuta 5 cărți."
+
+[[questions]]
+id = "practice-10"
+language = "en"
+question = "How many books can I borrow from the library?"
+answerable = true
+expected_answer = "5 books."
+document_language = "ro"
+tests = "same in both years"
+needs = "any"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "5 Împrumut"
+passage = "Puteţi împrumuta 5 cărţi."
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "5 Împrumut"
+passage = "Puteți împrumuta 5 cărți."
+
+[[questions]]
+id = "practice-11"
+language = "ro"
+question = "Câte zile durează împrumutul la bibliotecă în 2024?"
+answerable = true
+expected_answer = "14 zile."
+document_language = "ro"
+tests = "2024"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 14 zile."
+
+[[questions]]
+id = "practice-12"
+language = "en"
+question = "How many days does a library loan last in 2024?"
+answerable = true
+expected_answer = "14 days."
+document_language = "ro"
+tests = "2024"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 14 zile."
+
+[[questions]]
+id = "practice-13"
+language = "ro"
+question = "Câte zile durează împrumutul la bibliotecă în 2025?"
+answerable = true
+expected_answer = "21 de zile."
+document_language = "ro"
+tests = "2025"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 21 de zile."
+
+[[questions]]
+id = "practice-14"
+language = "en"
+question = "How many days does a library loan last in 2025?"
+answerable = true
+expected_answer = "21 days."
+document_language = "ro"
+tests = "2025"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 21 de zile."
+
+[[questions]]
+id = "practice-15"
+language = "ro"
+question = "Cât este taxa de întârziere la bibliotecă?"
+answerable = true
+expected_answer = "2 lei pe zi."
+document_language = "ro"
+tests = "no year, so the newer file"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "6 Întârziere"
+passage = "Taxa de întârziere este de 2 lei pe zi."
+
+[[questions]]
+id = "practice-16"
+language = "en"
+question = "How much is the late fee at the library?"
+answerable = true
+expected_answer = "2 lei per day."
+document_language = "ro"
+tests = "no year, so the newer file"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "6 Întârziere"
+passage = "Taxa de întârziere este de 2 lei pe zi."
+
+[[questions]]
+id = "practice-17"
+language = "ro"
+question = "Ce s-a schimbat la durata împrumutului între 2024 și 2025?"
+answerable = true
+expected_answer = "Împrumutul durează 21 de zile. Înainte dura 14 zile."
+document_language = "ro"
+tests = "what changed"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 14 zile."
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 21 de zile."
+
+[[questions]]
+id = "practice-18"
+language = "en"
+question = "What changed about the length of a library loan between 2024 and 2025?"
+answerable = true
+expected_answer = "A loan lasts 21 days. Before, it was 14 days."
+document_language = "ro"
+tests = "what changed"
+needs = "all"
+
+[[questions.passages]]
+file = "biblioteca_2024.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 14 zile."
+
+[[questions.passages]]
+file = "biblioteca_2025.docx"
+heading = "5 Împrumut"
+passage = "Împrumutul durează 21 de zile."

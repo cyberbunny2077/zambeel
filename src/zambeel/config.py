@@ -11,7 +11,7 @@ from pathlib import Path
 class Config:
     """The settings, with the values used when the file does not set them."""
 
-    embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_model: str = "bge-m3"
 
 
 def config_path() -> Path:
