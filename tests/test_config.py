@@ -7,7 +7,7 @@ from zambeel.config import Config, config_path, database_path, load_config
 
 def test_defaults_are_used_without_a_file(tmp_path):
     config = load_config(tmp_path / "missing.toml")
-    assert config == Config(embedding_model="bge-m3")
+    assert config == Config(embedding_model="bge-m3", language_model="qwen3.5:9b")
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])

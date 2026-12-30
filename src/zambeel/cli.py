@@ -4,15 +4,21 @@ import argparse
 import sqlite3
 import sys
 import unicodedata
+from collections.abc import Iterable
 from contextlib import closing
-from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 
+from zambeel.answers import (
+    SEARCH_LIMIT,
+    OllamaLanguageModel,
+    answer_question,
+    choose_passages,
+)
 from zambeel.config import config_path, database_path, load_config
 from zambeel.embeddings import OllamaEmbedder
 from zambeel.importer import import_file
-from zambeel.storage import Match, SqliteStorage
+from zambeel.storage import Match, SqliteStorage, format_date
 
 
 def main() -> None:
@@ -29,7 +35,9 @@ def main() -> None:
     importing = commands.add_parser("import", help="read a file and store it")
     importing.add_argument("file", type=Path, help="a PDF or DOCX file")
     searching = commands.add_parser("search", help="find passages about a question")
-    searching.add_argument("question", help="the question, in quotation marks")
+    asking = commands.add_parser("ask", help="answer a question from the files")
+    for command in (searching, asking):
+        command.add_argument("question", help="the question, in quotation marks")
 
     arguments = parser.parse_args()
     if arguments.command is None:
@@ -38,8 +46,10 @@ def main() -> None:
     try:
         if arguments.command == "import":
             run_import(arguments.file)
-        else:
+        elif arguments.command == "search":
             run_search(arguments.question)
+        else:
+            run_ask(arguments.question)
     except KeyboardInterrupt:
         fail("stopped")
     except FileNotFoundError as error:
@@ -88,19 +98,23 @@ def run_import(path: Path) -> None:
         show(f"Warning: {name} {warning}")
 
 
-def run_search(question: str) -> None:
+def find_matches(question: str, limit: int) -> list[Match]:
     if not question.strip():
         raise ValueError("the question is empty")
-    nothing_stored = "no documents are stored yet, add one with: zambeel import"
+    nothing_stored = "no documents are stored yet, add one with: zambeel import <file>"
     database = database_path()
     if not database.exists():
         raise ValueError(nothing_stored)
     embedder = OllamaEmbedder(load_config(config_path()).embedding_model)
     with closing(SqliteStorage(database, embedder.model)) as storage:
-        matches = storage.find_closest(embedder.embed([question])[0])
+        matches = storage.find_closest(embedder.embed([question])[0], limit)
     if not matches:
         raise ValueError(nothing_stored)
+    return matches
 
+
+def run_search(question: str) -> None:
+    matches = find_matches(question, limit=5)
     # The files in the order of their best passage. The same content is stored
     # only once, so its fingerprint stands for the file.
     files: dict[str, list[tuple[int, Match]]] = {}
@@ -115,14 +129,62 @@ def run_search(question: str) -> None:
         show_file(ranked)
 
 
-def show_file(ranked: list[tuple[int, Match]]) -> None:
-    """Show a file with its places, its warnings and the passages found in it."""
-    document = ranked[0][1].document
-    show(document.filename)
-    for original in ranked[0][1].originals:
+def run_ask(question: str) -> None:
+    passages = choose_passages(question, find_matches(question, SEARCH_LIMIT))
+    model = OllamaLanguageModel(load_config(config_path()).language_model)
+    show("Looking for the answer. The first one can take some minutes.", sys.stderr)
+    answer = answer_question(question, passages, model)
+
+    for line in answer.text.splitlines():
+        show(line)
+    if answer.status == "unsupported":
+        return
+    if answer.guess:
+        show("")
+        show("This is only a guess, please check it:")
+        for line in answer.guess.splitlines():
+            show(line)
+    if answer.used:
+        show("")
+        show("From these files (quotes are not checked yet):")
+        for match in one_per_file(answer.used):
+            show_places(match)
+    elif answer.status != "refused":
+        show("")
+        show("The model named no source, so please check this answer.")
+    # A warning matters even if the model did not use the file.
+    warnings = [
+        f"Warning: {match.document.filename} {warning}"
+        for match in one_per_file(passages)
+        for warning in match.document.warnings
+    ]
+    if warnings:
+        show("")
+    for warning in warnings:
+        show(warning)
+
+
+def one_per_file(matches: Iterable[Match]) -> list[Match]:
+    """Return the first match of every file."""
+    first: dict[str, Match] = {}
+    for match in matches:
+        first.setdefault(match.originals[0].fingerprint, match)
+    return list(first.values())
+
+
+def show_places(match: Match) -> None:
+    """Show the name of a file and every place where it was found."""
+    show(match.document.filename)
+    for original in match.originals:
         # The file may have changed since then, so name the version.
         date = format_date(original.modified).removeprefix("on ")
         show(f"  imported from {original.path}, version of {date}")
+
+
+def show_file(ranked: list[tuple[int, Match]]) -> None:
+    """Show a file with its places, its warnings and the passages found in it."""
+    document = ranked[0][1].document
+    show_places(ranked[0][1])
     for warning in document.warnings:
         show(f"  Warning: {document.filename} {warning}")
     for rank, match in ranked:
@@ -134,14 +196,6 @@ def show_file(ranked: list[tuple[int, Match]]) -> None:
         for line in chunk.text.splitlines():
             show(f"     {line}")
     show("")
-
-
-def format_date(seconds: float) -> str:
-    try:
-        return datetime.fromtimestamp(seconds).strftime("%Y-%m-%d %H:%M")
-    except (OSError, OverflowError, ValueError):
-        # A file can have an impossible date.
-        return "on an unknown date"
 
 
 def fail(message: str) -> None:
