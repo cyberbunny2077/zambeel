@@ -20,6 +20,7 @@ from zambeel.documents import (
 )
 from zambeel.numbering import Label, ListCounter, ListRules, get_font, is_on
 from zambeel.symbols import translate_symbols
+from zambeel.unread import find_unread_parts
 
 MEGABYTE = 1_000_000
 BLOCK_SIZE = MEGABYTE
@@ -128,6 +129,11 @@ def read_docx(path: Path) -> Document:
         for warning, tags in WARNINGS.items()
         if any(next(root.iter(*tags), None) is not None for root in roots)
     ]
+    warnings += find_unread_parts(roots, is_skipped)
+    if shared.has_uncertain_letters:
+        warnings.append(
+            "contains letters that may have been read as symbols, please check them"
+        )
     if any(has_number_fields(root) for root in roots):
         warnings.append("contains numbers from old Word fields that were not read")
     if styles.too_many_parents:
@@ -269,6 +275,8 @@ class Shared:
     styles: Styles
     notes: dict
     text_length: int = 0
+    # If a letter such as "à" was read as a symbol, because it stands alone.
+    has_uncertain_letters: bool = False
 
     def add_length(self, text: str) -> None:
         self.text_length += len(text)
@@ -350,7 +358,7 @@ class TextCollector:
             symbol_font = get_shape_font(piece, "sym")
             pieces.append(
                 LONE_SIGN.sub(
-                    lambda sign, font=symbol_font: translate_symbols(sign[0], font),
+                    lambda sign, font=symbol_font: self.read_lone_sign(sign[0], font),
                     text,
                 )
             )
@@ -358,6 +366,13 @@ class TextCollector:
         self.shared.add_length(text)
         if text:
             self.add_line(text)
+
+    def read_lone_sign(self, sign: str, font: str | None) -> str:
+        """Read a sign of a pasted shape, which can be a letter or a symbol."""
+        symbol = translate_symbols(sign, font)
+        if sign.isalpha() and symbol != sign:
+            self.shared.has_uncertain_letters = True
+        return symbol
 
     def read_label(self, paragraph, style_id: str | None, text: str) -> str:
         """Return the number or bullet that Word shows before a paragraph."""
@@ -461,13 +476,9 @@ class TextCollector:
     def read_table(self, table) -> None:
         rows = []
         for row in find_all(table, {ROW}):
-            if row.find(f"{qn('w:trPr')}/{qn('w:del')}") is not None:
+            if is_skipped(row):
                 continue
-            cells = [
-                cell
-                for cell in find_all(row, {CELL})
-                if cell.find(f"{qn('w:tcPr')}/{qn('w:cellDel')}") is None
-            ]
+            cells = [cell for cell in find_all(row, {CELL}) if not is_skipped(cell)]
             if cells:
                 rows.append(cells)
         if not rows:
@@ -498,6 +509,15 @@ class TextCollector:
         collector.is_merged_cell = self.is_merged_cell or is_merged(cell)
         collector.read_blocks(cell)
         return " ".join(" ".join(collector.lines).split())
+
+
+def is_skipped(element) -> bool:
+    """Say if this element is not part of the text, also a deleted row or cell."""
+    if element.tag == ROW:
+        return element.find(f"{qn('w:trPr')}/{qn('w:del')}") is not None
+    if element.tag == CELL:
+        return element.find(f"{qn('w:tcPr')}/{qn('w:cellDel')}") is not None
+    return element.tag in SKIPPED
 
 
 def find_vanish(element):
