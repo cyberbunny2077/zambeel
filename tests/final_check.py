@@ -68,7 +68,7 @@ UNLOAD_SECONDS = 30
 
 
 class CountingModel:
-    """Notices a second try, and if the check of an answer refused it."""
+    """Counts the tries, and notices if the check of an answer refused it."""
 
     def __init__(self, model: LanguageModel):
         self.model = model
@@ -76,7 +76,7 @@ class CountingModel:
         self.refused_by_check = False
 
     def reply(self, instructions: str, prompt: str, form: dict = REPLY_FORMAT) -> dict:
-        # The check of an answer is not a second try.
+        # The check of an answer is not another try.
         self.count += form is REPLY_FORMAT
         reply = self.model.reply(instructions, prompt, form)
         if form is CHECK_FORMAT:
@@ -230,9 +230,9 @@ def show_summary(rounds: list[list[dict]]) -> bool:
         for result in results:
             if not is_right(result):
                 show(f"  Wrong: {result['id']} ({explain(result)})")
-        second = [result["id"] for result in results if result["tries"] > 1]
-        if second:
-            show(f"  Asked a second time: {', '.join(second)}")
+        again = [f"{r['id']} ({r['tries']} tries)" for r in results if r["tries"] > 1]
+        if again:
+            show(f"  Asked again: {', '.join(again)}")
     passed = bool(rounds) and all(has_passed(results) for results in rounds)
     show(f"The check has {'passed' if passed else 'failed'}.")
     return passed

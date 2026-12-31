@@ -112,6 +112,13 @@ SECOND_TRY = """
 
 You were asked this before. You copied quotes from the passages, but chose the status \
 "refused". Check it again: if the quotes contain the fact, answer the question."""
+# The model often overlooks a fact that cannot be read, or gives no quote for it.
+UNREADABLE_TRY = """
+
+You were asked this before, and gave no answer with proof. Some passages contain the \
+character \N{REPLACEMENT CHARACTER}, where text could not be read. Check them again: \
+if the fact that was asked for is missing at such a place, copy this sentence into \
+"quotes", and choose the status "unreadable". If not, choose "refused"."""
 
 # The order matters: the model first looks for the proof, and then decides.
 REPLY_FORMAT = {
@@ -159,9 +166,9 @@ answered by a quote that names a thing for 399 euros. A rule or a maximum is not
 same thing as what really happened. The file and its start only show what a quote \
 belongs to, such as a year."""
 # Only added for a fact that cannot be read.
-CHECK_UNREADABLE = """ The character \N{REPLACEMENT CHARACTER} marks text that could \
-not be read. A quote that has it in place of the fact still gives what was asked for, \
-if it is about the same thing."""
+CHECK_UNREADABLE = """ The character \N{REPLACEMENT CHARACTER} stands for a value that \
+could not be read. That it is missing does not matter here: "same_thing" is true if \
+this value is the one that was asked for."""
 # Naming both things first makes the model compare them before it decides.
 CHECK_FORMAT = {
     "type": "object",
@@ -269,6 +276,20 @@ def answer_question(
     if answer.status == "refused" and answer.citations:
         reply = model.reply(INSTRUCTIONS, prompt + SECOND_TRY)
         answer = check_reply(reply, passages)
+    if answer.status == "refused" and any(
+        UNREADABLE in passage.chunk.text
+        or UNREADABLE in passage.document.text[:START_LENGTH]
+        for passage in passages
+    ):
+        reply = model.reply(INSTRUCTIONS, prompt + UNREADABLE_TRY)
+        try:
+            last = check_reply(reply, passages)
+        except RuntimeError:
+            # The refusal before was a valid reply, so it stays. A lost connection
+            # or a reply that was cut off is still reported.
+            last = answer
+        if last.status != "unsupported":
+            answer = last
     if answer.status == "refused":
         # A refusal shows no sources.
         return replace(answer, citations=())
@@ -346,18 +367,33 @@ def check_reply(reply: dict, passages: list[Match]) -> Answer:
     if any(language not in LANGUAGES for language in languages):
         return Answer("unsupported", UNSUPPORTED_LANGUAGE)
     _, language = languages
-    real = [citation.text for citation in citations if citation.match]
-    # Without a mark for unreadable text, the model is wrong about the fact.
-    proven = any(status != "unreadable" or UNREADABLE in quote for quote in real)
+    real = [citation for citation in citations if citation.match]
+    all_unreadable = bool(real) and all(map(is_unreadable, real))
+    if status == "refused" and all_unreadable:
+        # The model found a place that cannot be read, and says that it knows
+        # nothing. Whether it is the right place is checked later.
+        text = UNREADABLE_FACT[language]
+        return Answer("unreadable", text, "", citations, language)
     if status == "refused":
         found = citations if real else ()
         return Answer(status, NO_ANSWER[language], "", found, language)
+    # If a quote can be read, it may contain the fact, so nothing is proven.
+    proven = all_unreadable if status == "unreadable" else bool(real)
     if not proven or (status == "answered" and not text):
         return Answer("refused", NO_ANSWER[language], language=language)
     if status == "unreadable":
-        text = text or UNREADABLE_FACT[language]
-        return Answer(status, text, guess, citations, language)
+        # The model's own sentence could contain a guess that is not named as one.
+        return Answer(status, UNREADABLE_FACT[language], guess, citations, language)
     return Answer(status, text, "", citations, language)
+
+
+def is_unreadable(citation: Citation) -> bool:
+    """Return if the quoted words themselves have a mark for unreadable text.
+
+    A mark next to them is shown too, but can belong to something else.
+    """
+    text = citation.match.document.text
+    return UNREADABLE in text[citation.start : citation.end]
 
 
 def choose_passages(question: str, matches: list[Match]) -> list[Match]:

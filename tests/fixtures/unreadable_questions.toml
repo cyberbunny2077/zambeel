@@ -1,0 +1,236 @@
+# Questions about facts that cannot be read. The documents are the normal test
+# documents, but before the test, the "hidden" part of each passage is replaced by
+# the mark for unreadable text. All of them are hidden at the same time.
+# status = the result that Zambeel should give.
+
+[[questions]]
+id = "unreadable-1"
+language = "en"
+question = "How much does the gym charge to replace a lost member card?"
+status = "unreadable"
+file = "gym_membership.docx"
+passage = "Replacement of a lost member card | €15.00 | for each card"
+hidden = "15.00"
+
+[[questions]]
+id = "unreadable-2"
+language = "de"
+question = "Wie viel kostet mich ein Gast im Fitnessstudio?"
+status = "unreadable"
+file = "gym_membership.docx"
+passage = "Each guest visit costs €10.00."
+hidden = "10.00"
+
+[[questions]]
+id = "unreadable-3"
+language = "en"
+question = "At what time does the gym open on Saturdays?"
+status = "unreadable"
+file = "gym_membership.docx"
+passage = "Saturday | 8:00 to 20:00"
+hidden = "8:00"
+
+[[questions]]
+id = "unreadable-4"
+language = "en"
+question = "How many days of paid holiday do I get in 2028?"
+status = "unreadable"
+file = "employment_contract.pdf"
+passage = "The employee receives 28 days of paid holiday per calendar year."
+hidden = "28"
+
+[[questions]]
+id = "unreadable-5"
+language = "de"
+question = "Bis wann muss ich mich bei der Arbeit krankmelden?"
+status = "unreadable"
+file = "employment_contract.pdf"
+passage = "The employee must report an illness by 9:00 on the first day of absence."
+hidden = "9:00"
+
+[[questions]]
+id = "unreadable-6"
+language = "es"
+question = "¿Cuánto me pagan por kilómetro si uso mi propio coche?"
+status = "unreadable"
+file = "employment_contract.pdf"
+passage = "Trips with a private car are reimbursed at €0.30 per kilometre."
+hidden = "0.30"
+
+[[questions]]
+id = "unreadable-7"
+language = "de"
+question = "Wie groß ist die Wohnung?"
+status = "unreadable"
+file = "mietvertrag.pdf"
+passage = "Die Wohnfläche beträgt 78 Quadratmeter."
+hidden = "78"
+
+[[questions]]
+id = "unreadable-8"
+language = "en"
+question = "On which day is the flat handed over to me?"
+status = "unreadable"
+file = "mietvertrag.pdf"
+passage = "Die Wohnung wird bereits am 26. Februar 2027 übergeben."
+hidden = "26. Februar 2027"
+
+[[questions]]
+id = "unreadable-9"
+language = "de"
+question = "Welche Versicherungsnummer habe ich?"
+status = "unreadable"
+file = "haftpflichtversicherung.docx"
+passage = "Versicherungsnummer: PH-0000-2705"
+hidden = "PH-0000-2705"
+
+[[questions]]
+id = "unreadable-10"
+language = "fr"
+question = "Jusqu'à quel poids les drones sont-ils assurés ?"
+status = "unreadable"
+file = "haftpflichtversicherung.docx"
+passage = "Drohnen sind bis zu einem Gewicht von 250 Gramm versichert"
+hidden = "250"
+
+[[questions]]
+id = "unreadable-11"
+language = "en"
+question = "How much does a rented locker cost per month?"
+status = "answered"
+file = "gym_membership.docx"
+passage = "Rented locker | €6.00 | per month, optional"
+
+[[questions]]
+id = "unreadable-12"
+language = "de"
+question = "Wie groß ist der Kellerraum?"
+status = "answered"
+file = "mietvertrag.pdf"
+passage = "Der Kellerraum Nr. 5 mit 8 Quadratmetern gehört zur Mietsache"
+
+[[questions]]
+id = "unreadable-13"
+language = "en"
+question = "How many unused holiday days can I carry over to the next year?"
+status = "answered"
+file = "employment_contract.pdf"
+passage = "Up to five unused days can be carried over to the next year."
+
+[[questions]]
+id = "unreadable-14"
+language = "en"
+question = "How much does the gym charge to replace a lost towel?"
+status = "refused"
+
+[[questions]]
+id = "unreadable-15"
+language = "de"
+question = "Wie groß ist der Balkon?"
+status = "refused"
+
+[[questions]]
+id = "unreadable-16"
+language = "en"
+question = "How much do I get per kilometre if I use my bicycle for a business trip?"
+status = "refused"
+
+[[questions]]
+id = "unreadable-17"
+language = "en"
+question = "How much is the yearly service fee of the gym?"
+status = "unreadable"
+file = "gym_membership.docx"
+passage = "Service fee | €19.90"
+hidden = "19.90"
+
+[[questions]]
+id = "unreadable-18"
+language = "de"
+question = "Wie viele Tage kann ich einen Kurs im Voraus buchen?"
+status = "unreadable"
+file = "gym_membership.docx"
+passage = "Classes can be booked up to seven days in advance."
+hidden = "seven"
+
+[[questions]]
+id = "unreadable-19"
+language = "en"
+question = "How many hours per week do I have to work?"
+status = "unreadable"
+file = "employment_contract.pdf"
+passage = "The regular working time is 38 hours per week"
+hidden = "38"
+
+[[questions]]
+id = "unreadable-20"
+language = "de"
+question = "Wie hoch ist mein Budget für Weiterbildung pro Jahr?"
+status = "unreadable"
+file = "employment_contract.pdf"
+passage = "The employee has a training budget of €1,200 per calendar year."
+hidden = "1,200"
+
+[[questions]]
+id = "unreadable-21"
+language = "de"
+question = "Welche Nummer hat mein Stellplatz?"
+status = "unreadable"
+file = "mietvertrag.pdf"
+passage = "Mitvermietet wird der Stellplatz Nr. 12 im Hof."
+hidden = "12"
+
+[[questions]]
+id = "unreadable-22"
+language = "en"
+question = "How much can the landlady charge for a written reminder?"
+status = "unreadable"
+file = "mietvertrag.pdf"
+passage = "kann die Vermieterin 2,50 € berechnen"
+hidden = "2,50"
+
+[[questions]]
+id = "unreadable-23"
+language = "de"
+question = "Bis zu welchem Alter sind Kinder längstens mitversichert?"
+status = "unreadable"
+file = "haftpflichtversicherung.docx"
+passage = "längstens bis zum 25. Geburtstag"
+hidden = "25"
+
+[[questions]]
+id = "unreadable-24"
+language = "ro"
+question = "Cât costă asigurarea dacă plătesc anual?"
+status = "unreadable"
+file = "haftpflichtversicherung.docx"
+passage = "Jährlich | 68,40 € | 68,40 €"
+hidden = "68,40 € | 68,40"
+
+[[questions]]
+id = "unreadable-25"
+language = "en"
+question = "How much is the joining fee of the gym?"
+status = "answered"
+file = "gym_membership.docx"
+passage = "Joining fee | €49.00"
+
+[[questions]]
+id = "unreadable-26"
+language = "de"
+question = "Wie viele Haustürschlüssel bekomme ich?"
+status = "answered"
+file = "mietvertrag.pdf"
+passage = "zwei Haustürschlüssel"
+
+[[questions]]
+id = "unreadable-27"
+language = "de"
+question = "Welche Nummer hat mein Briefkasten?"
+status = "refused"
+
+[[questions]]
+id = "unreadable-28"
+language = "en"
+question = "How much is the training budget of my team lead?"
+status = "refused"

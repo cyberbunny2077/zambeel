@@ -153,7 +153,7 @@ def test_every_round_must_pass(capsys):
     assert show_summary([good, good])
     assert not show_summary([good, bad, good])
     output = capsys.readouterr().out
-    assert "  Wrong: test (status answered)\n  Asked a second time: test\n" in output
+    assert "  Wrong: test (status answered)\n  Asked again: test (2 tries)\n" in output
     assert output.endswith("The check has failed.\n")
     assert not show_summary([])
 

@@ -37,6 +37,19 @@ def test_passage_is_found_with_its_page_and_heading(question):
         assert document.heading_at(match.start()) == expected["heading"]
 
 
+def test_hidden_facts_are_in_the_documents():
+    """The questions about unreadable facts hide a part of these passages."""
+    text = (FIXTURES / "unreadable_questions.toml").read_text(encoding="utf-8")
+    questions = tomllib.loads(text)["questions"]
+    for question in questions:
+        assert question["status"] in ("answered", "unreadable", "refused")
+        assert ("hidden" in question) == (question["status"] == "unreadable")
+        if question["status"] != "refused":
+            document = read_document(FIXTURES / question["file"])
+            assert question.get("hidden", "") in question["passage"]
+            assert find(question["passage"], document.text)
+
+
 def test_docx_table_row_stays_together():
     document = read_document(FIXTURES / "gym_membership.docx")
     assert "Sauna package | €8.00\n" in document.text

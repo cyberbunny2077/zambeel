@@ -2,7 +2,7 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 14 are done, including 8b and 8c. The first milestone was reached on 2026-12-30. Step 14b is built and ready for the project owner's review. After it comes step 15. Step 8d comes later (decision 7).
+**Current status:** steps 1 to 14b are done, including 8b and 8c. The first milestone was reached on 2026-12-30. Step 15 is built and ready for the project owner's review. UI work runs in parallel since 2026-12-31 (decision 2, section 6). Step 8d comes later (decision 7).
 
 Anything marked **(proposal)** was suggested by the planner or Claude and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -25,12 +25,12 @@ Import a digital PDF (Portable Document Format) or DOCX (Microsoft Word) file, a
 
 ## 2. Decisions
 
-These are the project owner's decisions that are valid now. They were made from 2026-12-22 to 2026-12-30, or come from `docs/CONTEXT.md`, section 8. The list was merged and renumbered on 2026-12-29, and older versions are in the Git history. A reason is given only where one was stated or is needed.
+These are the project owner's decisions that are valid now. They were made from 2026-12-22 to 2026-12-31, or come from `docs/CONTEXT.md`, section 8. The list was merged and renumbered on 2026-12-29, and older versions are in the Git history. A reason is given only where one was stated or is needed.
 
 ### Scope and project setup
 
 1. The first milestone is the one in section 1, and it is done when the 10-question check passes. Labelled general knowledge comes later.
-2. The Python core is built first, and the UI (User Interface) later. The later UI is a Tauri 2 desktop app with a Svelte and TypeScript frontend, with the Python core running locally beside it. It follows the design in section 6. A CLI (Command-Line Interface) exists from the start, for testing.
+2. Since 2026-12-31, the UI (User Interface) is built in parallel with the Python core. The project owner first chose a separate agent for this, and now wants a second chat (section 6). Before, the core came first and the UI later. Reason: to save time. The UI is a Tauri 2 desktop app with a Svelte and TypeScript frontend, with the Python core running locally beside it. It follows the design in section 6. A CLI (Command-Line Interface) exists from the start, for testing.
 3. Linux and Windows come first, Mac later. Mobile is possible later.
 4. The later milestones are listed in section 5. They do not change the first milestone.
 5. The project uses Python 3.13, managed with uv. The code lives in `src/zambeel/`, and the command line uses argparse from Python's standard library. The first version number is 0.1.0.
@@ -61,7 +61,7 @@ These are the project owner's decisions that are valid now. They were made from 
     - The pair is in Romanian, in very simple sentences, to see whether Zambeel can handle that language too. The files are DOCX: `tests/fixtures/biblioteca_2024.docx` and `tests/fixtures/biblioteca_2025.docx`.
     - One file uses the older form of the Romanian letters ș and ț (with a cedilla: ş, ţ), the other the current form (with a comma: ș, ț), because real files contain both.
     - The topic is the rules of an invented library. The year is only at the top of each file, so the passages with the facts do not contain it. This is on purpose.
-14. There are 26 practice questions for tuning: 8 about the four documents (6 answerable, 2 unanswerable), 10 about the pair of decision 13, and 8 added in step 13 (practice-19 to 26, 2026-12-30). The last 8 are six near misses, which ask for something similar to a fact in the documents and must be refused, and two questions with rounded amounts. The 10 are 5 questions, each asked in Romanian and in English (2026-12-30): a control question whose answer is the same in both years (it tests only the language), one for 2024, one for 2025, one without a year, and one "what changed?". There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (§ 11 and a membership number), one in German and one in English. The project owner approved these two (practice-7 and 8) and the 10 about the pair (practice-9 to 18) on 2026-12-30. Every question group covers German and English, except the questions about the pair, which are in Romanian and English (2026-12-30). A question may be in one language while its answer is in a document in the other, in both directions. About 12 more cross-language questions, which measure wrong refusals before and after the change in step 12, are in their own file, `tests/fixtures/translation_questions.toml`. Reason: the first 18 practice questions stay comparable (2026-12-30).
+14. There are 26 practice questions for tuning: 8 about the four documents (6 answerable, 2 unanswerable), 10 about the pair of decision 13, and 8 added in step 13 (practice-19 to 26, 2026-12-30). The last 8 are six near misses, which ask for something similar to a fact in the documents and must be refused, and two questions with rounded amounts. The 10 are 5 questions, each asked in Romanian and in English (2026-12-30): a control question whose answer is the same in both years (it tests only the language), one for 2024, one for 2025, one without a year, and one "what changed?". There are also 10 final questions (6 answerable, 4 unanswerable), which are used only for the final check. Two of the practice questions ask about exact details (§ 11 and a membership number), one in German and one in English. The project owner approved these two (practice-7 and 8) and the 10 about the pair (practice-9 to 18) on 2026-12-30. Every question group covers German and English, except the questions about the pair, which are in Romanian and English (2026-12-30). A question may be in one language while its answer is in a document in the other, in both directions. About 12 more cross-language questions, which measure wrong refusals before and after the change in step 12, are in their own file, `tests/fixtures/translation_questions.toml`. Reason: the first 18 practice questions stay comparable (2026-12-30). The 28 practice questions about unreadable places of step 15 are also in their own file, `tests/fixtures/unreadable_questions.toml` (2026-12-31).
 15. Tests on GitHub Actions use a fake model, because they must not need Ollama. The 10-question check runs on the project owner's laptop.
 16. The tests for unusual files hide the installed fonts, so that both systems check the same case. One extra test, only on Windows, reads the box with the real font.
 
@@ -110,7 +110,7 @@ These are the project owner's decisions that are valid now. They were made from 
 ### Symbols and unreadable places
 
 42. Unreadable characters are never dropped silently, because they may have a meaning. Each group is marked with � (U+FFFD), with a warning. The mark is placed next to the closest text on its line, and a line with only � is never a heading.
-43. In symbol fonts, in Word files and PDFs, common symbols are translated and the others are marked with �, with a warning. In shapes pasted into Word, signs of a symbol font are translated only when they stand alone, so that the "ü" of "Kündigung" stays a letter. In Word files, U+F020 in a symbol font is read as a space.
+43. In symbol fonts, in Word files and PDFs, common symbols are translated and the others are marked with �, with a warning. In shapes pasted into Word, a letter that may be a symbol is marked with �, also if it is a real tick or arrow, until the vision model can look at the page (changed on 2026-12-30, step 14b). The "ü" of "Kündigung" stays a letter. In Word files, U+F020 in a symbol font is read as a space.
 44. A symbol whose meaning is not certain is marked with � instead of translated, because a false ticked box is worse than a mark. In PDFs, this applies when PDFium (the library behind pypdfium2):
     - does not know the symbol, and the PDF includes the font.
     - may have confused it with a normal sign. For the font SymbolMT, this is only partly met until the uncertain signs are handled (decision 49).
@@ -158,6 +158,7 @@ Only reversals that matter are listed here.
 | 2026-12-30 | Step 8d came directly after step 13, and was required before real documents. | Steps 14 and 15 come directly after step 13. Step 8d comes later, with vision and OCR, and real documents no longer wait for it once step 14 is done (decisions 7 and 48). | Charts, graphs, vision and OCR are built together. With the warning of step 14, nothing is lost silently. |
 | 2026-12-30 | Until step 13 was done, silent losses were recorded and could wait. | They are shown to the project owner before each commit again (decisions 29 and 45). | Step 13 is done. |
 | 2026-12-30 | Claude asked before every fix. | Within an approved step, the main chat works on its own and gives a summary at the end (decision 59). | The project owner stated no reason. |
+| 2026-12-31 | The Python core was built first, and the UI later. | UI work runs in parallel with the core (decision 2). | To save time. |
 
 ---
 
@@ -460,13 +461,13 @@ Decided by the project owner on 2026-12-30. It is a small step directly after st
 - **Known limit:** warnings are stored during import (decision 26), so files that were imported before this step must be imported again to get the new ones.
 - **Check:** small invented Word files, one for each kind, first show in a test that there is no warning today. After the change, each gives its warning on import, search and ask. The text and warnings of the test documents are unchanged, so that the result of step 13 stays valid. All tests pass on Linux and Windows.
 
-### Step 14b: Close the silent gaps in Word files
+### Step 14b: Close the silent gaps in Word files (done)
 
 Approved by the project owner on 2026-12-30. It comes before step 15, on its own branch and with its own pull request.
 
-- **Status:** built on 2026-12-30, on the branch `step-14b-word-gaps`. It is ready for the project owner's review. Still missing: the pull request and its tests on Windows. The code is in the new file `src/zambeel/links.py`, and in `docx_reader.py`, `unread.py` and `symbols.py` in the same folder. The new tests for links are in `tests/test_links.py`.
-- **Results so far (2026-12-30, reported by the main chat):**
-  - On Linux, 851 fast tests passed, 1 was skipped and 11 were deselected, after the fixes of both reviews.
+- **Status:** done (2026-12-30). Pull request #22 is merged (commit f4cac94). The code is in the new file `src/zambeel/links.py`, and in `docx_reader.py`, `unread.py` and `symbols.py` in the same folder. The new tests for links are in `tests/test_links.py`.
+- **Evidence:** the tests on GitHub gave 851 passed and 1 skipped on Linux, 846 passed and 6 skipped on Windows, as reported by the main chat.
+- **Other results (2026-12-30, reported by the main chat):**
   - The text and warnings of the six test documents are still the same as on `main`, so the final check of step 13 stays valid.
   - A real Word file written by LibreOffice shows "Pay here (https://example.com/pay)", and does not repeat an email address that the text already shows.
 - **First review (2026-12-30, reported by the main chat):** 3 high, 2 medium and 5 low problems. Fixed:
@@ -486,9 +487,9 @@ Approved by the project owner on 2026-12-30. It comes before step 15, on its own
     - A damaged field now causes the warning "contains damaged fields, so addresses of links may be missing".
     - A test now compares the whole text.
   - **Accepted:** normal text inside the command of a field is still read, so that a damaged field cannot hide text.
-- **Open, for the project owner:**
-  - Real ticks and arrows in pasted shapes that are stored as a letter now also become �. Decision 43 says that signs that stand alone are translated.
-  - If the symbol font is set only in the list style of a pasted shape, a tick stays "ü", without a warning.
+- **Decided by the project owner (2026-12-30):**
+  - Real ticks and arrows in pasted shapes that are stored as a letter also become �, until the vision model can look at the page (decision 43).
+  - If the symbol font is set only in the list style of a pasted shape, a tick stays "ü", without a warning. This is fixed later, before real documents are allowed (section 5, first entry).
 - **For later steps:** descriptions of tables and addresses of links are usually not visible in Word, but now reach the language model. They are untrusted, like all text of a document. A later app must check the kind of an address before it makes it clickable, for example "javascript:" or "file:" (section 6).
 - **Goal:** close the gaps found during step 14:
   - **Uncertain letters:** a letter in a pasted shape that may be a symbol is marked with �, for example "Loyer � Paris". This follows decision 44 and replaces warning 6 of step 14.
@@ -505,12 +506,31 @@ Approved by the project owner on 2026-12-30. It comes before step 15, on its own
 
 Decided by the project owner on 2026-12-30. It comes after step 14b, on its own branch and with its own pull request.
 
-- **Status:** not started
-- **Goal:** if the model reports an unreadable fact without a quote, Zambeel asks it once more for the quote. With a real quote, Zambeel says "The place with the answer was found, but it cannot be read." and shows the passage.
-- **If there is still no quote** (project owner, 2026-12-30): Zambeel says "I don't know". Reason: without a quote there is no proof.
-- **Reason:** "I don't know" hides that the right place was found (decision 25). The model often leaves out the quote (F17 of the research log).
+- **Status:** built and ready for the project owner's review (2026-12-31), on the branch `step-15-unreadable-facts`. Still missing: the project owner's final check, which is running, the pull request, and its tests on Windows.
+- **Goal:** if the place with the answer was found, but the fact cannot be read, Zambeel says "The place with the answer was found, but it cannot be read." and shows the passage, instead of "I don't know".
+- **Reason:** "I don't know" hides that the right place was found (decision 25).
+- **Approach approved by the project owner (2026-12-30):** if the model says "unreadable" without a real quote, it is asked once more for the quote. If there is still none, Zambeel says "I don't know". Reason: without a quote there is no proof.
+- **Changed while building, and accepted by the project owner (2026-12-31):** the approach assumed the wrong main cause. More often, the model copies the right sentence with �, but says "refused". It now works like this:
+  - A refusal whose real quotes all contain � counts as unreadable, and goes to the second check of step 13, part 3. In this case, it replaces the rule of step 12 that asks the model once more.
+  - If the result is a refusal, and a passage or the start of a file contains �, the model is asked once more.
+  - Without proof, it stays "I don't know".
+  - Zambeel always shows its own fixed sentence, never that of the model. A guess stays separate.
+- **Results (2026-12-31, reported by the main chat, F19 of the research log):**
+  - **New practice questions:** 28 questions, of which 18 ask for a hidden fact. The final code was measured in three rounds. In each, 24 of 28 were right, with 14 of the 18 hidden facts and the same four misses.
+  - **Before the change:** only the first 16 questions were measured, with 9 of 16 right and 3 of 10 hidden facts.
+  - **Other questions:** 25 of the 26 practice questions were right in three rounds, as before. The 49 others gave the same results as before.
+  - **Tests:** 881 passed, 1 was skipped and 11 were deselected on Linux. The 11 tests with the real model also pass on the final code.
+  - **Final check:** its documents contain no �, so its prompts are the same as in the run that passed. The project owner still runs it again, see the check below.
+  - **Limit:** the wording of the second check was chosen with cases from these same questions, so this is a sign, not proof.
+- **Known limit:** the four misses are unreadable-4, 21, 22 and 24. All are "I don't know", never a wrong fact.
+- **Review (2026-12-31, reported by the main chat):**
+  - **Fixed (high):** a readable fact could be called unreadable because of a mark nearby. This is fixed for both statuses. The final review found nothing high or medium left in the code, apart from the postponed finding below.
+  - **Postponed (medium):** if the model says "answered" and its quote contains �, it is not asked again.
+  - **Postponed (low):** if the model says "unreadable" with one readable and one unreadable quote, the result can be "I don't know", although the fact is readable.
+  - Neither postponed case occurred in the 84 saved replies of the final measurement.
+  - **Accepted:** if the extra try is cut off or loses its connection, Zambeel reports an error.
 - **Main idea:** a status from the model is only a claim, so code still needs proof for it.
-- **Check:** the step has its own test questions, about invented documents with unreadable places. A test with the fake model covers both cases, with and without a quote on the second try. A full measurement with the real models shows how many of the questions get the right message, and that right answers and refusals do not get worse. The result goes into the research log (decision 60). All tests pass on Linux and Windows.
+- **Check:** there are new practice questions about unreadable places in invented documents. A test with the fake model covers both cases, with and without a quote on the second try. All practice questions are measured again with the real models in three rounds. This shows how many of the new questions get the right message, and that right answers and refusals do not get worse. The result goes into the research log (decision 60). Because this step changes the answers, the project owner runs the final check of step 13 again at the end. All tests pass on Linux and Windows.
 
 ### Step 8d: Read text in Word charts and diagrams
 
@@ -524,7 +544,7 @@ Accepted by the project owner on 2026-12-29. On 2026-12-30 the project owner mov
 - **Postponed from the review of step 8c**, for text in pasted shapes that has a symbol font set:
   - **Medium:** if a word is split over two text pieces right before a single accented letter, that letter is read as a symbol, without a warning. For example, "Men" + "ü" becomes "Men✓". Fix: check the neighbouring letters across the whole paragraph.
   - **Low:** a one-letter word looks like a symbol, and is read as one without a warning. For example, French "Loyer à Paris" becomes "Loyer → Paris". The text alone may not show which is right.
-- **Found during step 14 (2026-12-30), not decided yet:** if the symbol font is set only in the list style of a pasted shape, a tick stays "ü", without a warning.
+- **Found during step 14 (2026-12-30):** if the symbol font is set only in the list style of a pasted shape, a tick stays "ü", without a warning. This does not wait for step 8d. It is fixed before real documents are allowed (section 5, first entry).
 - **Check:** small invented Word files with a chart, a SmartArt diagram, a pasted shape with an automatic number and a bullet, a picture with a description, an embedded file, and a watermark first reproduce each loss in a test. After the fix, each text is in the extracted text exactly once, and the matching warning of step 14 is gone. Of the two postponed findings, the medium one is fixed and has a test, and the low one is decided with the project owner. A picture still causes no warning (decision 51), the limits of decision 32 still apply, and the existing tests still pass, on Linux and Windows. The text of the four test documents is unchanged, so that the result of step 13 stays valid.
 
 ---
@@ -546,6 +566,11 @@ None of the numbered questions blocks the first milestone. The project owner wil
    - **(proposal, from Claude)** Option 1 for the first milestone. Decide on packaging when the desktop app step is planned.
    - **Before distributing an app:** check the licences of bundled parts. lxml (used by python-docx) contains two files without a licence, and its binary packages include a library under LGPL (Lesser General Public License).
 
+This question belongs to the UI track (section 6). It does not block the prototype, but should be answered before UI-2:
+
+8. How do the core and the UI stay in agreement?
+   - **(proposal)** The description of the API (Application Programming Interface) is the only contact point between them.
+
 ---
 
 ## 5. Later milestones
@@ -553,7 +578,7 @@ None of the numbered questions blocks the first milestone. The project owner wil
 The order is not decided, except that everything in the first entry comes before real documents are allowed.
 
 - **Before real documents are allowed** (in addition to the encryption decision, decision 17):
-  - Do step 14b: close the silent gaps in Word files. Step 14, the warnings about parts that cannot be read yet, is done. Step 8d itself is no longer required here (decision 48).
+  - Steps 14 and 14b, the warnings and the silent gaps in Word files, are done. Step 8d itself is no longer required here (decision 48).
   - **Decided by the project owner (2026-12-30):** for bullets in pasted shapes, a warning is enough for now (step 14). Letters that may be symbols are marked with � (step 14b). Both are read or fixed with step 8d.
   - **Fixed condition for real bank documents** (project owner, 2026-12-30): a test with realistic invented bank statements and loan contracts as PDFs has passed. Rare formats are handled there, such as "(900,00)", "S" and "H" for debit and credit (German "Soll" and "Haben"), long dashes, a table border between sign and amount, and the limits listed in step 13, part 1.
   - Parse PDFs and Word files in a separate process with time and memory limits.
@@ -568,7 +593,7 @@ The order is not decided, except that everything in the first entry comes before
     - **Old Apple numbering (MacRoman):** many signs are read as other signs without a warning, for example ≠ as π, ÷ as ∏, and ⇒ as "φι". An attempt to mark uncertain signs was undone, because it also marked correct bullets and signs in normal PDFs. It covered € ∞ → × • √ ∑ °, which can be mixed up too, and missed 13 others.
     - **The opposite also happens:** when a PDF does state its signs in SymbolMT, × (U+00D7), ÷, ¬ and © are marked with �, although they are certain. ® (U+00AE) is read as →, and a middle dot · (U+00B7) as •, both without a warning. •, °, ±, € and ≤ are read correctly.
   - **Newly found silent losses** are recorded here (decision 45). Found on 2026-12-30: embedded files and watermarks in Word files. Step 14 adds warnings for both, and step 8d reads them later.
-  - **More silent losses in Word files, found on 2026-12-30 during step 14.** Step 14b handles all except the last, which is not decided yet:
+  - **More silent losses in Word files, found on 2026-12-30 during step 14.** Step 14b handled all except the last, which is still to be fixed (project owner, 2026-12-30):
     - ActiveX form controls (`w:control`).
     - Handwriting (ink).
     - Addresses behind links: of a link "Pay here", only the words are kept.
@@ -611,7 +636,7 @@ The order is not decided, except that everything in the first entry comes before
   - Change the model, with the pros and cons shown first (decision 21). This covers the embedding model too, where Zambeel makes new vectors from the stored text, without the original files.
   - During a change of the embedding model, the old and new models both stay available, if possible (decision 21). The old database keeps working with the old model until all new vectors are made. It is deleted only when the change is complete and deleting is safe, or when the user explicitly decides to delete it. Check whether this is feasible when it is built.
 - **Model profiles:** switch between the standard and uncensored models.
-- **Desktop app:** Tauri 2 with Svelte and TypeScript. Section 6 describes its design.
+- **Desktop app:** Tauri 2 with Svelte and TypeScript. Section 6 describes its design and the UI track, which runs in parallel with the core since 2026-12-31.
 - **Local or online setup:** local is the default, and Zambeel goes online only with the user's explicit permission. Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
   - Build the online permission setting (decision 19). Until it exists, Zambeel refuses other servers (decision 18).
 - **Mobile:** first, the phone connects to Zambeel wherever its server runs, either on the user's own computer or online. Later, a small model runs on the phone itself for offline use.
@@ -631,7 +656,7 @@ The order is not decided, except that everything in the first entry comes before
 
 ---
 
-## 6. UI design for the later desktop app
+## 6. UI design for the desktop app, and the UI track
 
 This describes the desktop app of decision 2. It is not part of the first milestone.
 
@@ -649,6 +674,49 @@ Features besides the chat:
 - **Notification bucket:** a separate place for undecided files and pictures (decision 54).
 - **Library and Inbox:** browse the sorted files, and correct any detail that Zambeel saved. The details depend on the document, as section 5 describes.
 - **Settings:** choose the model, and control the online permission (decision 19).
+
+### UI track
+
+**Decided by the project owner (2026-12-31):**
+
+- UI work starts now, in parallel with the core (decision 2).
+- Real documents stay blocked by the existing conditions, also in the UI (decisions 17 and 48).
+- The steps UI-1, UI-2 and UI-3 below are approved. Each has its own branch and its own Git worktree (a second working folder of the same repository), so that it does not disturb the core steps.
+- The UI code lives in the folder `ui/` of this repository.
+- The project owner wants to open a second chat for the UI. It would write the UI code itself, in its own worktree. Decision 58 and `CLAUDE.md` may then not need to change.
+- **Approved, but probably replaced by the second chat:** a UI agent that writes UI code in the repository, with the reviewer agent before every commit, and that becomes permanent as `.claude/agents/ui.md`. The main chat is confirming this with the project owner.
+- **(proposal)** To avoid merge conflicts, only the planner of the core chat edits this plan. The UI chat reports its results to the project owner, who passes them on.
+- Node and Rust, which Tauri and Svelte need, may be installed, but only after the project owner likes the design and has seen the exact commands. They are not installed yet.
+- `docs/CONTEXT.md` names FastAPI for the API. The choice is made at the start of UI-2, after a check of its licence and that it works offline. Every other package still needs its own approval.
+
+**State, as reported by the main chat (2026-12-31):** the clickable prototype of the design above is finished, and the project owner has the link. The feedback is still open. The worktree `zambeel-ui` with the branch `ui-1-design` exists. A UI agent built the prototype. It uses plain HTML, CSS and JavaScript with invented data, needs no packages, and lives outside the repository.
+
+**The steps:**
+
+- **UI-1: Prototype and feedback** (in progress, waiting for the project owner's feedback)
+  - **Goal:** the project owner clicks through the prototype and says what should change.
+  - **Reason:** changes are cheap before real code exists.
+  - **Check:** the prototype shows the chat, a citation, the sidebar, both themes, and every answer status. The project owner's feedback is recorded here, and the design is approved.
+- **UI-2: A small local API** (not started)
+  - **First:** decide about FastAPI, see above.
+  - **Goal:** the UI can ask a question and get the answer with its status, quotes, sources and warnings from the core.
+  - **Reason:** the UI needs one clear way to talk to the core, and must not contain its rules a second time.
+  - **Check:** tests with the fake models cover every status, on Linux and Windows. A test shows that the API cannot be reached from another computer. Another test shows that a website open in the browser cannot use it. The reviewer and compliance agents have checked it.
+- **UI-3: The app window with the chat and sources** (not started)
+  - **Goal:** a Tauri and Svelte app shows the chat and the sources, using the API of UI-2.
+  - **Reason:** this is the first version that a person can use without the command line.
+  - **Check:** on the laptop, a question about the test documents shows the same answer, sources and warnings as `zambeel ask`. The app builds on Linux and Windows. Text from documents is shown only as text and never run as code.
+- **Later (proposal):** the library, the inbox and the settings, each as its own step with a goal and a check.
+
+**Where core steps change what the UI shows:**
+
+- **Answer statuses** (decision 25): answered, refused, unreadable and unsupported. The UI uses the status and never guesses it from the wording.
+- **Step 15:** "unreadable" with its passage will appear more often instead of "I don't know". It adds no new status.
+- **Quotes** (step 12): invented quotes are marked, and a line says that part of the answer has no proof. A guess is shown separately from the facts.
+- **Dashes** (step 13): the note "This dash can be a minus sign." and the warning about a minus that was left out.
+- **Warnings of files** (decision 26, steps 14 and 14b): they are shown with every result, also with "I don't know". Step 8d will remove some of them.
+- **Other files you may have meant** and the "last changed on" date (steps 10 and 12).
+- **Later:** the label "read by a model" (decision 53), and calculations with a source for each amount (event-based knowledge, section 5).
 
 ---
 
