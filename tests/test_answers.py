@@ -2,6 +2,7 @@
 
 import json
 import os
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from zambeel.answers import (
     REPLY_FORMAT,
     SECOND_TRY,
     UNREADABLE_FACT,
+    UNREADABLE_TRY,
     UNSUPPORTED_LANGUAGE,
     Answer,
     FakeLanguageModel,
@@ -30,7 +32,7 @@ from zambeel.answers import (
     write_prompt,
 )
 from zambeel.chunks import Chunk
-from zambeel.citations import Citation, clean
+from zambeel.citations import START_LENGTH, Citation, clean
 from zambeel.config import Config
 from zambeel.documents import Document, Heading, Page
 from zambeel.embeddings import FakeEmbedder
@@ -95,7 +97,7 @@ def write_word(path, text, warn=False):
 
 
 def test_prompt_holds_the_question_the_passages_and_the_rules():
-    model = FakeLanguageModel()
+    model = FakeLanguageModel(quotes=quote("The re\ufffdt is 900 euros."))
     match = make_match("/home/2024/rent.pdf", "The re\ufffdt is 900 euros.", page=3)
     answer_question("How much is the rent?", [match], model)
     ((instructions, prompt),) = model.prompts
@@ -340,7 +342,8 @@ def test_change_between_versions_cites_both(ask):
 def test_warnings_are_always_shown(tmp_path, ask, status):
     text = "The rent is \ufffd euros."
     path = write_word(tmp_path / "a" / "rent.docx", text, warn=True)
-    model = FakeLanguageModel(status=status, quotes=quote(text))
+    quotes = [] if status == "refused" else quote(text)
+    model = FakeLanguageModel(status=status, quotes=quotes)
     output = ask("rent", path, model=model)
     assert output.count("\nWarning: rent.docx contains tracked changes") == 1
     assert ("imported from" in output) == (status != "refused")
@@ -559,9 +562,144 @@ def test_unexpected_reply_of_the_check_is_reported(monkeypatch, reply):
         answer_question("Why?", [make_match("/a/rent.pdf")], model)
 
 
+UNCLEAR = "The rent is \ufffd euros."
+
+
+@pytest.mark.parametrize("same, status", [(True, "unreadable"), (False, "refused")])
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_refusal_with_an_unreadable_quote_names_the_place(language, same, status):
+    """The model finds the right place, but says that it knows nothing."""
+    model = FakeLanguageModel(
+        same, status="refused", quotes=quote(UNCLEAR), answer_language=language
+    )
+    passage = make_match("/a/rent.pdf", UNCLEAR)
+    answer = answer_question("How much is the rent?", [passage], model)
+    sentences = UNREADABLE_FACT if same else NO_ANSWER
+    assert (answer.status, answer.text) == (status, sentences[language])
+    assert len(answer.citations) == (1 if same else 0)
+    # It is checked, but not asked again.
+    assert len(model.prompts) == len(model.checks) == 1
+
+
+@pytest.mark.parametrize("first", ["refused", "unreadable"])
+@pytest.mark.parametrize(
+    "quotes, status",
+    [
+        (quote(UNCLEAR), "unreadable"),
+        ([], "refused"),
+        (quote("The rent is \ufffd dollars."), "refused"),
+    ],
+    ids=["real quote", "no quote", "invented quote"],
+)
+def test_unreadable_place_is_searched_once_more(first, quotes, status):
+    model = ModelWithSeveralReplies(
+        FakeLanguageModel(status=first, quotes=[]),
+        FakeLanguageModel(status="unreadable", quotes=quotes),
+    )
+    passage = make_match("/a/rent.pdf", UNCLEAR)
+    answer = answer_question("How much is the rent?", [passage], model)
+    assert answer.status == status
+    sentences = UNREADABLE_FACT if status == "unreadable" else NO_ANSWER
+    # Never the model's own sentence, which could hold an invented value.
+    assert answer.text == sentences["en"]
+    first_prompt, second_prompt = model.prompts
+    assert second_prompt == first_prompt + UNREADABLE_TRY
+
+
+def test_three_tries_are_the_limit():
+    model = ModelWithSeveralReplies(*[FakeLanguageModel(status="refused")] * 3)
+    passage = make_match("/a/rent.pdf", f"{RENT} The fee is \ufffd euros.")
+    assert answer_question("Why?", [passage], model).status == "refused"
+    first, second, third = model.prompts
+    assert (second, third) == (first + SECOND_TRY, first + UNREADABLE_TRY)
+
+
+@pytest.mark.parametrize(
+    "text, quotes",
+    [
+        (f"{RENT} The fee is \ufffd euros.", quote(RENT, "The fee is \ufffd euros.")),
+        (f"\ufffd {RENT}", quote(RENT)),
+    ],
+    ids=["two quotes", "mark beside the quote"],
+)
+def test_readable_fact_beside_a_mark_is_not_called_unreadable(text, quotes):
+    model = ModelWithSeveralReplies(
+        FakeLanguageModel(status="refused", quotes=quotes),
+        FakeLanguageModel(quotes=quote(RENT)),
+    )
+    answer = answer_question("How much is the rent?", [make_match("/a", text)], model)
+    assert answer.status == "answered"
+    first, second = model.prompts
+    assert second == first + SECOND_TRY
+
+
+@pytest.mark.parametrize(
+    "text, quotes",
+    [
+        (f"{RENT} The fee is \ufffd euros.", quote(RENT, "The fee is \ufffd euros.")),
+        (f"\ufffd {RENT}", quote(RENT)),
+    ],
+    ids=["two quotes", "mark beside the quote"],
+)
+def test_unreadable_needs_the_mark_in_every_quote(text, quotes):
+    """Otherwise the fact may be in the quote that can be read."""
+    model = FakeLanguageModel(status="unreadable", quotes=quotes)
+    answer = answer_question("How much is the rent?", [make_match("/a", text)], model)
+    assert answer.status == "refused"
+    assert len(model.prompts) == 2
+
+
+@pytest.mark.parametrize("same, status", [(True, "unreadable"), (False, "refused")])
+def test_refusal_with_a_marked_quote_on_the_last_try_is_checked(same, status):
+    model = ModelWithSeveralReplies(
+        FakeLanguageModel(status="refused", quotes=[]),
+        FakeLanguageModel(status="refused", quotes=quote(UNCLEAR)),
+        same_thing=same,
+    )
+    answer = answer_question("Why?", [make_match("/a", UNCLEAR)], model)
+    assert answer.status == status
+
+
+@pytest.mark.parametrize(
+    "changes", [{"status": "maybe"}, {"question_language": "yo"}], ids=str
+)
+def test_useless_last_try_keeps_the_refusal(changes):
+    model = ModelWithSeveralReplies(
+        FakeLanguageModel(status="refused", quotes=[], answer_language="de"),
+        FakeLanguageModel(**changes),
+    )
+    answer = answer_question("Why?", [make_match("/a", UNCLEAR)], model)
+    assert (answer.status, answer.text) == ("refused", NO_ANSWER["de"])
+    assert len(model.prompts) == 2
+
+
+def test_mark_in_the_start_of_a_file_is_enough_for_another_try():
+    text = f"Contract number: \ufffd\n{'x' * START_LENGTH}\n{RENT}"
+    passage = make_match("/a", text)
+    start = text.index(RENT)
+    chunk = replace(passage.chunk, text=RENT, start=start, end=len(text))
+    model = ModelWithSeveralReplies(
+        FakeLanguageModel(status="refused", quotes=[]),
+        FakeLanguageModel(
+            status="unreadable", quotes=quote("Contract number: \ufffd")
+        ),
+    )
+    passages = [replace(passage, chunk=chunk)]
+    answer = answer_question("What is my contract number?", passages, model)
+    assert answer.status == "unreadable"
+
+
+def test_readable_passages_are_not_asked_about_unreadable_places():
+    model = FakeLanguageModel(status="unreadable", quotes=[])
+    assert answer_question("Why?", [make_match("/a/a.pdf")], model).status == "refused"
+    assert len(model.prompts) == 1
+
+
 def test_unreadable_fact_without_a_text_is_not_a_refusal():
-    model = FakeLanguageModel(status="unreadable", answer="", answer_language="de")
-    passage = make_match("/a/rent.pdf", "The rent is 900 euros.\ufffd")
+    model = FakeLanguageModel(
+        status="unreadable", answer="", answer_language="de", quotes=quote(UNCLEAR)
+    )
+    passage = make_match("/a/rent.pdf", UNCLEAR)
     answer = answer_question("Why?", [passage], model)
     assert (answer.status, answer.text) == ("unreadable", UNREADABLE_FACT["de"])
 
