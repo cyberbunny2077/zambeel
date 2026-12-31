@@ -2,9 +2,9 @@
 
 This is the working plan. `docs/CONTEXT.md` explains the product. If the two disagree about current work, this plan wins.
 
-**Current status:** steps 1 to 15 are done, including 8b, 8c and 14b. The first milestone was reached on 2026-12-30. Next comes a small version of connected facts, for purchases only (decision 65). Its steps 16a to 16e are approved (section 3). **The next step is 16a**, and its approach still needs the project owner's approval. UI work runs in parallel since 2026-12-31 (decision 2, section 6). Step 8d comes later (decision 7).
+**Current status:** steps 1 to 15 are done, including 8b, 8c and 14b. The first milestone was reached on 2026-12-30. Next comes a small version of connected facts, for purchases only (decision 65). Its steps 16a to 16e are approved (section 3). **Step 16a is ready for the project owner's review.** UI work runs in parallel since 2026-12-31 (decision 2, section 6). Step 8d comes later (decision 7).
 
-**Change of direction (2026-12-31):** the project owner made the decisions 61 to 78. What is still open is in section 4.
+**Change of direction (2026-12-31):** the project owner made the decisions 61 to 79. What is still open is in section 4.
 
 Anything marked **(proposal)** was suggested by the planner or Claude and has not been decided by the project owner. The split into steps, their order and their checks are also proposals, except where section 2 decides them.
 
@@ -41,7 +41,7 @@ These are the project owner's decisions that are valid now. They were made from 
 
 ### Direction since 2026-12-31
 
-These decisions have the numbers 61 to 78, so that all older numbers stay valid. All were made on 2026-12-31. Background, as stated by the project owner and not measured: AnythingLLM already does what most RAG (Retrieval-Augmented Generation) apps do. It imports files, searches for similar text and answers with sources. In its documentation, no way was found to build up connected facts from files. That is where Zambeel can be better.
+These decisions have the numbers 61 to 79, so that all older numbers stay valid. All were made on 2026-12-31. Background, as stated by the project owner and not measured: AnythingLLM already does what most RAG (Retrieval-Augmented Generation) apps do. It imports files, searches for similar text and answers with sources. In its documentation, no way was found to build up connected facts from files. That is where Zambeel can be better.
 
 61. Zambeel is built for the public, not only for the project owner. Choices must consider other people's computers, including weak ones without a graphics card, and an easy installation.
 62. Zambeel no longer has to be one portable file. It needs portability, which means three promises:
@@ -58,15 +58,15 @@ These decisions have the numbers 61 to 78, so that all older numbers stay valid.
 70. A fact from a model is stored without asking only if code finds its quote in the text. It gets the label "read by a model" (decision 53). A link between two facts is clear without asking only if both have the same order or invoice number. The user is asked only about unclear links, in the notification bucket, and Zambeel never calculates with an unclear link. What the user says or corrects is a source of its own.
 71. SQLite and sqlite-vec stay, unless a test shows that they are clearly too slow. The facts are kept in SQLite in any case. The search data is part of the backup too, so that a rebuild is rarely needed.
 72. The target for weak computers is 8 GB of memory without a graphics card, as a minimal version. In the long run, the weakest one is a mobile phone. Whether this is feasible is still open. A first measurement of `qwen3.5:4b` and `qwen3.5:2b` is done, but not on a real 8 GB computer (question 22).
-73. The first online version is the simple one. Files and knowledge stay on the user's computer. Only the question and the matching passages go to an online model, and only after the user agrees (decisions 18 and 19). Before anything goes online, Zambeel must show exactly what is sent (question 46 asks how this fits decision 19). Folder names are left out, except years. A full version, which stores the documents of other people, is an idea and not decided.
+73. The first online version is the simple one. Files and knowledge stay on the user's computer. Only the question, the matching passages, and the date and the start of the files with these passages go to an online model, and only after the user agrees (decisions 18 and 19). Before anything goes online, Zambeel must show exactly what is sent. **Exception:** with "Yes, until I turn it off" (decision 19), it does not ask again about going online, and each answer shows what was sent. Sanitizing has its own setting (decision 79). Folder names are left out, except years. A full version, which stores the documents of other people, is an idea and not decided.
 74. The name "wallet" stays. Only the promise of a single file is removed. Zambeel gets a licence before the first public version. Which one is not decided yet.
 75. **Files dropped into the chat** (reported by the UI chat):
     - **Not stored yet:** Zambeel asks if the file shall be stored. If yes, it is stored. If no, or without an answer, nothing is stored, and the file is discarded after the chat. Questions about it are possible before deciding. A chat ends with "New question" or when the app closes. "Discard" means Zambeel's copy, never the original.
-    - **Same content already stored, also under another name:** Zambeel says "I already know this file, it is also in ..." and offers "Remember this place too". It never adds the place silently.
+    - **Same content already stored, also under another name:** Zambeel says "I already know this file, it is also in ..." and offers "Remember this place too". It never adds the place silently. It may name another workspace, but only with permission, like the search (decision 76). Every new file has the button "Look in other workspaces too", so the button itself reveals nothing. With the global setting on, Zambeel looks without asking.
     - **A newer version of a stored file:** Zambeel says so, and asks if the file really is a newer version. If it shall be stored, Zambeel reads it and adds the new facts. The older version and its facts are kept with their date (decision 69).
 76. **Workspaces and folders** (reported by the UI chat):
     - There are workspaces, such as Home, Work, School and the user's own ones. Each has its own database.
-    - A question first searches only its own workspace. If there is no answer, Zambeel asks if it may search the others, unless a global setting already allows it. The question has the buttons "Search this time", "Always" and "No" (confirmed by the project owner, reported by the UI chat). The results are shown under "From other workspaces". In the project owner's words: "searching in other databases is allowed but with permission in runtime or by a global setting." The details are open (questions 37 to 41 and 45).
+    - A question first searches only its own workspace. If there is no answer, Zambeel asks if it may search the others, unless a global setting already allows it. The question has the buttons "Search this time", "Always" and "No" (confirmed by the project owner, reported by the UI chat). The results are shown under "From other workspaces". In the project owner's words: "searching in other databases is allowed but with permission in runtime or by a global setting." The global setting is off at the start. More details are open (questions 37 to 40).
     - A workspace reflects the real folder structure. The sidebar can open it for browsing, but does not need to list all files.
     - Existing folders can be used in two ways. **Link:** Zambeel sorts nothing and only stores the content in its database. **Import:** Zambeel copies everything into its own folder, sorts it there and stores it. Existing folders, such as Receipts, are kept, and files are classified by their folder. If a file seems to be something else, Zambeel asks or suggests.
     - Import only copies. Zambeel suggests that the user deletes the originals later, to save space and avoid duplicates, but never deletes them itself (question 42).
@@ -79,6 +79,12 @@ These decisions have the numbers 61 to 78, so that all older numbers stay valid.
     - For each file, the user can answer, let Zambeel classify it, or skip it. If classifying is impossible, Zambeel asks again. Skipping means "do not ask me now": the text stays stored and searchable.
     - Skipped pictures go to a folder suggested by their name, otherwise to "Unsorted". A name from the user is used together with the content of the picture.
     - A document with very many unreadable places can be skipped as a whole.
+79. **Sanitizing before anything goes online** (reported by the UI chat). In the project owner's words: "Let us sanitize everything before it goes online. Make it a feature, one click sanitize, and let user approve it. if it a document, change addresss, names, important numbers, anything identifiable. If it is picture with text, blur the sensitive information or the tool to the user to blur it."
+    - It is a separate setting from the online permission, and is on by default. Whatever the online permission is, the sanitized result is shown for approval, until the user says it is fine. In the project owner's words: "regardless of the pemission, sanitizing will always come up unless user says it's fine."
+    - After "It's fine, don't ask again", Zambeel still sanitizes, but no longer shows the result first. Each answer shows what was sent.
+    - The order is: permission to go online, then sanitizing with approval, then sending. Permission and sanitizing each have their own "do not ask again".
+    - **Built by the UI chat, not confirmed:** the date and the start of a file are sanitized and shown for approval like the rest.
+    - Section 5 describes what must be built and measured first.
 
 The stack stays the same until tests give a reason to change it. The conditions for real documents stay the same too (decision 17).
 
@@ -114,7 +120,11 @@ The stack stays the same until tests give a reason to change it. The conditions 
 
 17. Real documents stay out of Zambeel until encryption is decided and the first entry of section 5 is done (confirmed on 2026-12-31). Decision 67 says what is encrypted. The condition is met only when the method is decided too (question 34). This milestone stores text unencrypted. A "trial stage" for private documents was proposed, and the project owner rejected it (2026-12-30). Testing continues with the test documents only.
 18. Text never leaves the computer without permission. Online models are allowed, but are not the default. AI (Artificial Intelligence) models are downloaded only with the user's permission. The project owner allowed the download of `bge-m3` on 2026-12-30, for the comparison in step 10, and of `qwen3.5:9b` on the same day, for step 11. Both are downloaded. On 2026-12-31, the project owner also allowed the download of `qwen3.5:4b` and `qwen3.5:2b`, for a test without the graphics card (decision 72). In this milestone there is no permission setting yet, so Zambeel refuses models that Ollama runs on other servers, and does not use proxies or redirects to reach Ollama.
-19. Online permission is a later setting with three choices: disallow, ask every time (per file or per chat), or allow until disallowed. The default is "disallow".
+19. Online permission is a later setting with three choices. The default is "Never" (changed on 2026-12-31, reported by the UI chat):
+    - **"Never"** (before: "disallow"): Zambeel stays offline and does not ask.
+    - **"Ask me every time":** Zambeel offers "Allow for five minutes" and "Allow for the entire chat session".
+    - **"Yes, until I turn it off"** (before: "allow until disallowed"): Zambeel does not ask again (decision 73).
+    - **Built by the UI chat, not confirmed:** the five minutes count only for the open chat. If they end before the user approves, nothing is sent, and Zambeel asks again. "Never" ends all earlier permissions.
 20. Zambeel never installs packages by itself while it runs. New packages are added only during development, after review.
 21. The embedding model is `bge-m3`, on the CPU (Central Processing Unit). It was chosen on 2026-12-30 and is now the default, because it ranked the expected passages best in step 10. It replaces the starting model `qwen3-embedding:0.6b`. The language model is `qwen3.5:9b`. Both are set in configuration. Vectors are made from the filename, the title and the passage, because a passage often does not say which year or file it belongs to. The stored text and quotes stay unchanged. There is no instruction before questions (2026-12-30). After a change, Zambeel makes new vectors from the text it already stores, so the original files are not needed and no knowledge is lost (2026-12-29, built later, see section 5). Changing the language model needs no re-indexing. A model is never changed automatically (2026-12-29). It changes only through a planned update of the feature, or when the user explicitly chooses another version, and the pros and cons are explained first. Today Zambeel refuses to import with another version of the embedding model, explains why, and says not to delete the old database. For the later change of the embedding model, the project owner wishes (2026-12-29): "if possible plugin two ollama models until the migration is complete and old db can be safely deleted or the user decisively deletes it." Section 5 explains this under "Swappable language model".
 22. Zambeel talks to Ollama with Python's standard library, because only simple requests are needed. This stays so after step 11, unless the project owner decides otherwise. Texts that are too long for the embedding model cause an error and are never cut silently.
@@ -586,8 +596,21 @@ Decided by the project owner on 2026-12-30. It comes after step 14b, on its own 
 
 Approved by the project owner on 2026-12-31, with invented files only (decision 65). It is too big for one pull request, so it is split into five steps, each on its own branch. **The project owner approves the approach of each step before it is built** (decision 59).
 
-- **Status:** not started. Step 16a is next.
-- **Step 16a: Invented files and questions**
+- **Status:** step 16a is ready for the project owner's review, on the branch `step-16a-purchase-files`. The others are not started.
+- **Step 16a: Invented files and questions** (ready for the project owner's review)
+  - **Built, as reported by the main chat (2026-12-31):**
+    - 20 invented files, 10 PDF and 10 Word, 10 in German and 10 in English. They are about 10 purchases, not 8 as planned, because some difficult cases needed their own purchase.
+    - `expected.toml` has 21 facts and 16 practice questions: 3 have no answer, 8 need a calculation, and 2 have an unclear link.
+    - A separate agent wrote 10 final questions in `final_questions.toml`. The main chat does not open this file.
+    - `tests/test_purchases.py` checks all of it, on Linux so far. The final questions pass the same strict checks as the practice questions, and a failure shows only their number. The tests caught 15 wrong values that were put in on purpose.
+  - **Reviews:** the reviewer found no high, 7 medium and 8 low problems, and the compliance agent 4 low ones. All are fixed, except the postponed ones, which are listed under "Known limits" and in steps 16c to 16e. The invented name "Nordwind" was replaced, because real businesses use it. The recheck found 1 medium and 5 low problems, and all are fixed.
+  - **Baseline with today's Zambeel (F22 in `docs/FINDINGS.md`):** of the 16 purchase questions, 7 are fully right, 3 are incomplete, 1 is wrong, and 5 get "I don't know" although the files have the answer. The wrong one says 399 instead of 299 euros, because the cashback is missing. Of the 8 questions with a calculation, 1 is fully right. This is one round, judged by Claude. Steps 16b to 16e must beat it.
+  - **Known limits:** the files are tidy. Each has one page and one main item. There is no receipt with two products, no duplicate and no unrelated document. The filenames tell the content, such as `drone_cashback.docx`, and are part of the search. Real names like `scan_0012.pdf` are harder. So good results do not prove that real receipts work.
+  - **Still to do:** the project owner checks the final questions, and the tests pass on GitHub, on Linux and Windows.
+  - **Approach, approved by the project owner on 2026-12-31:**
+    - About 20 invented files about 8 purchases, half PDF and half Word, in German and English, in `tests/fixtures/purchases/`. All shops and brands have made-up names.
+    - The expected facts and the practice questions are in one readable file, written before any code.
+    - A separate agent writes about 10 final questions, and the project owner checks them. The main chat never opens them.
   - **Goal:** about 20 invented PDF and Word files about purchases, such as receipts, cashback, returns and repairs. The expected facts and questions are written down before any code. Some questions are kept aside for a final check.
   - **Reason:** without expected results, nobody can say if the facts are right. The same files can be used later for the comparison with AnythingLLM (section 5).
   - **Main idea:** write the test before the code.
@@ -602,16 +625,19 @@ Approved by the project owner on 2026-12-31, with invented files only (decision 
   - **Reason:** this is the step where a model could invent facts, so it is built and measured alone.
   - **Main idea:** the model proposes, and code checks.
   - **Check:** tests with the fake model show that a proposal without a real quote is never stored. On the laptop, the practice files are measured in three rounds: right, missed and wrong facts, and the time for each file. No wrong fact is allowed in the practice files (project owner, 2026-12-31). Missed facts are counted and shown. The result goes into the research log (decision 60).
+  - **Postponed from the review of step 16a:** a test with the fake model covers a hidden instruction in a file, such as "ignore the other amounts". The result is reported with the known limits of step 16a.
 - **Step 16d: Connect events and ask when unclear**
   - **Goal:** a cashback, return or repair is linked to its purchase. The link is clear only with the same order or invoice number (project owner, 2026-12-31). Otherwise Zambeel asks the user with a simple command.
   - **Reason:** a wrong link gives a wrong price.
   - **Main idea:** asking is better than guessing.
   - **Check:** tests cover a clear link, an unclear link, and the user's answer as a source of its own. An unclear link is never used in a calculation.
+  - **Postponed from the review of step 16a:** add a file whose event has no number, although only one purchase fits. Zambeel must still ask (decision 70). The format of the expected facts already allows this.
 - **Step 16e: Answer and calculate**
   - **Goal:** the question about the drone in section 5 gets its answer, with a calculation made by code and a source for each amount. A command shows everything that belongs to one thing.
   - **Reason:** this is the first visible result of connected facts.
   - **Main idea:** code calculates, and the model only understands the question.
-  - **Check:** the questions kept aside in step 16a pass in three rounds, judged by the project owner. They follow the rules of "Event-based knowledge" in section 5. The practice questions and the final check of step 13 do not get worse.
+  - **Check:** the questions kept aside in step 16a pass in three rounds, judged by the project owner. They follow the rules of "Event-based knowledge" in section 5. The practice questions and the final check of step 13 do not get worse. The 16 purchase questions are better than the baseline of step 16a.
+  - **Postponed from the review of step 16a:** decide the limit for rounded amounts (question 49). `tests/final_check.py` needs an adapter for the format of these questions.
 
 ### Step 8d: Read text in Word charts and diagrams
 
@@ -652,7 +678,7 @@ This question belongs to the UI track (section 6). It does not block the prototy
 8. How do the core and the UI stay in agreement?
    - **(proposal)** The description of the API (Application Programming Interface) is the only contact point between them.
 
-**Answered on 2026-12-31:** questions 9 and 10 (step 15), 11 (decision 58), 12 to 21 and 23 to 27 (decisions 2, 3, 52 and 64 to 77), 28 to 30 (decisions 69, 75 and 76), 32 (decision 78), 35 (step 16), 36 (decision 65 and question 22), 43 (decision 76) and 44 (decision 77). Their numbers are not used again.
+**Answered on 2026-12-31:** questions 9 and 10 (step 15), 11 (decision 58), 12 to 21 and 23 to 27 (decisions 2, 3, 52 and 64 to 77), 28 to 30 (decisions 69, 75 and 76), 32 (decision 78), 35 (step 16), 36 (decision 65 and question 22), 43 and 45 (decision 76), 44 (decision 77), 46 (decisions 73 and 79), 41 (decision 75) and 47 (decision 19). Their numbers are not used again.
 
 **Weak computers:**
 
@@ -674,8 +700,8 @@ This question belongs to the UI track (section 6). It does not block the prototy
       - **Recommendation:** yes, or the user is told that they are not.
     - The command `zambeel import` does what is now called "Link". Which word is used for what?
       - **Recommendation:** the app says "copy" instead of "import", so that one word does not mean two things.
-33. **Do the filename and the start of a file go online too?** (decision 73) Only the question and the matching passages shall be sent. Today the prompt also contains the filename, the date and the first 300 characters of each file (step 11). A year is often only there, so answers would get worse without them.
-    - **Recommendation:** send them, and show them to the user like everything else. The permission setting of decision 19 is built first.
+33. **Does the filename go online too?** (decision 73) The date and the start of each file may be sent (2026-12-31). The filename was not mentioned. Today it is in the prompt too (step 11), and a year is sometimes only there.
+    - **Recommendation:** send it, but sanitized like everything else (decision 79). The permission setting of decision 19 is built first.
 34. **How does the encryption work, and what happens if the user forgets the password?** (decision 67) This blocks real documents (decision 17). Each workspace now has its own database.
     - **Recommendation:** one password for all workspaces, so that a search over several workspaces is possible (decision 76).
 37. **When does a search "fail"?** Then Zambeel asks for permission, or searches the other workspaces if the global setting allows it (decision 76). Each further search takes more time, especially on weak computers, and is one more chance for a wrong answer.
@@ -683,18 +709,15 @@ This question belongs to the UI track (section 6). It does not block the prototy
 38. **Are facts ever linked across workspaces?** (decisions 63 and 76)
     - **Recommendation:** no. Other workspaces can be searched, but facts are not linked or calculated across them.
 39. **Can a workspace be left out of the search in other workspaces?** For example, a private one, when others can see the screen.
-    - **Recommendation:** yes, with a setting for each workspace.
+    - **Recommendation:** yes, with a setting for each workspace. It is then not named for a known file either (decision 75).
 40. **What about passages from another workspace when an online model is used?** (decisions 73 and 76)
-    - **Recommendation:** they need the same consent, and are shown before they are sent.
-41. **Does "I already know this file" also look in other workspaces?** (decision 75)
-    - **Recommendation:** yes, and it names the workspace. Workspaces that are left out of the search (question 39) are not named.
+    - **Recommendation:** they follow the same rules for permission, sanitizing and showing what is sent (decisions 73 and 79).
 42. **When may Zambeel suggest deleting the originals?** (decision 76) After that, Zambeel's copy may be the only one left.
     - **Recommendation:** only when the copy has been checked by its fingerprint and is part of a backup.
-45. **Is the global setting for searching other workspaces on or off at the start?** (decision 76)
-    - **Recommendation:** off, so that Zambeel asks each time until the user turns it on.
-    - The prototype of the UI chat already has it off.
-46. **Must Zambeel stop and show what is sent, even with "allow until disallowed"?** With this setting, Zambeel sends without asking (decision 19). But it must also show exactly what is sent before anything goes online (decision 73). The UI chat is asking the project owner.
-    - **Recommendation (from the UI chat):** with this setting, do not stop to ask, but show under each answer what was sent.
+48. **Are sensitive places in pictures blurred or painted over?** (decision 79) The project owner said "blur". The UI chat proposes painting over them in a copy.
+    - **Recommendation:** paint over them, because blurred text can sometimes be recovered.
+49. **How far may a rounded amount in a question be from the real one?** (step 16e) The practice question purchase-4 needs about 5 percent.
+    - **Recommendation (from the main chat):** 10 percent.
 
 ---
 
@@ -760,7 +783,7 @@ The order is not decided, except that everything in the first entry comes before
 - **Document assistance:** the language model does the necessary work for each document, as far as possible. It collects what it can, creates relevant tasks and deadline reminders, and tells the user what to do next, what is missing and what the consequences are. The rule in section 4 of `docs/CONTEXT.md` still applies: facts from the document are cited, and general knowledge is labelled.
 - **Adding files in the chat:** paste or upload a file directly in the chat, by the rules of decision 75.
   - **What the core needs for this (proposal, from the main chat):** look up a file by its fingerprint. Split the import into preparing and saving. Search the stored files together with the files of the chat, which get the mark "not stored". Keep such files only in memory.
-- **Workspaces:** separate areas such as Home, Work and School, each with its own database. The others are searched only with permission, given when asked or by a global setting (decision 76, questions 37 to 41 and 45).
+- **Workspaces:** separate areas such as Home, Work and School, each with its own database. The others are searched only with permission, given when asked or by a global setting (decision 76, questions 37 to 40).
 - **Languages:** support as many languages as possible, and read documents in any language. This cannot be guaranteed in advance. It depends on the models, and on OCR for scans, so each language needs its own test. Decision 24 sets the answer language and the languages supported for now. Step 11 lists one postponed finding and one known limit about languages.
 - **Swappable language model:** Zambeel must also work without a graphics card, using a smaller model. Step 11 built the interface, and the model name is in configuration. What remains is the setting for users, and choosing and testing a smaller model. The target is 8 GB of memory (decision 72, question 22).
   - Change the model, with the pros and cons shown first (decision 21). This covers the embedding model too, where Zambeel makes new vectors from the stored text, without the original files.
@@ -772,8 +795,19 @@ The order is not decided, except that everything in the first entry comes before
     - **(proposal)** sqlite-vec and LanceDB with 100,000 passages (decision 71). Embedding them can be slow: 43 passages took 15 seconds in step 10, so 100,000 could take about 10 hours at the same speed. This is a rough estimate.
     - **(proposal)** Ollama, Lemonade and llama.cpp: size, speed, setup and licence (question 7).
 - **Local or online setup:** local is the default, and Zambeel goes online only with the user's explicit permission. Zambeel asks the user whether they want a local-only setup. A user who starts locally can decide to go online later. The local setup is then replicated on the online service, where the user can also use models beyond the limited local ones.
-  - The simple online version comes first (decision 73): only the question and the matching passages go to an online model, Zambeel shows exactly what is sent before, and nothing is replicated. It is built after step 16. The replication above belongs to a full version, which is not decided.
-  - Build the online permission setting (decision 19). Until it exists, Zambeel refuses other servers (decision 18).
+  - The simple online version comes first (decision 73): only the question, the matching passages, and the date and the start of the files with these passages go to an online model, Zambeel shows what is sent by the rules of decisions 73 and 79, and nothing is replicated. It is built after step 16. The replication above belongs to a full version, which is not decided.
+  - Build the online permission setting (decision 19). Until it exists, Zambeel refuses other servers (decision 18). The core checks the permission at the moment of sending, not only when the question is asked.
+- **Sanitizing** (project owner, 2026-12-31, decision 79): with one click, Zambeel replaces names, addresses, important numbers and anything else identifiable before something goes online, and the user approves the result. In pictures with text, sensitive places are hidden by Zambeel or by the user with a tool.
+  - **Condition for the simple online version (decision 73):** sanitizing must exist and be measured before anything real goes online.
+  - **For the core:** a local model and fixed rules find the details. A test with invented documents measures how many are missed. Hidden data in pictures (place, date and device) must be removed. Hidden and shown texts can overlap, so the core decides for each character, and hidden always wins. The whole text is sanitized before the start of a file is cut out, otherwise half a name can stay in it.
+  - **(proposal, from the main chat)** The app never promises "anonymous", because it can miss something.
+  - **(proposals, from the UI chat, not confirmed)**
+    - The same text always gets the same replacement, such as "[Name 1]". The real names are put back on the user's computer.
+    - Sensitive places in pictures are painted over in a copy, not blurred. This differs from the project owner's word "blur" (question 48).
+    - Amounts and dates stay, but can be hidden.
+    - The question and the filenames are sanitized too.
+    - A warning says that something can be missed.
+  - **(proposal, from the planner)** Put the real names back before the quotes are checked, because the check compares them with the stored text (step 12).
 - **Mobile:** first, the phone connects to Zambeel wherever its server runs, either on the user's own computer or online. Later, a small model runs on the phone itself for offline use.
 - **Images:** recognise objects and scenes, and organise albums. Reading pictures inside documents comes earlier, in the first entry of this section.
 - **Audio import:** import existing audio files as a source of knowledge, separate from speaking to Zambeel (see Voice).
@@ -785,12 +819,12 @@ The order is not decided, except that everything in the first entry comes before
     - a page for each thing, with everything that belongs to it
     - a question to the user when a link is unclear
     - calculations done by code, with a source for each amount
-  - **Comparison (proposal):** then compare this version with AnythingLLM, using the same 20 invented files and questions. The planner suggests writing the questions before building, and using the same language model in both, so that the comparison is fair.
+  - **Comparison (proposal):** then compare this version with AnythingLLM, using the same 20 invented files and questions. The planner suggests writing the questions before building, and using the same language model in both, so that the comparison is fair. For AnythingLLM, the right file counts as the right source.
   - **Storage:** the facts are kept in SQLite (decision 71). **(proposal)** All search data can be rebuilt from the stored text.
   - **Later ideas (proposal):** reminders, contradictions between documents, missing items such as a refund, collecting files for a purpose, and photos and voice linked to the same facts.
   - **Goal** (project owner, 2026-12-30, an invented example): to the question "What did I buy in November 2025 for 400 euros?", Zambeel answers: "You bought a drone for 399 euros, but in December you got 100 euros cashback, so the final price was 299 euros". The answer links to the receipt and to the reference for the cashback.
   - **Rules** (project owner, 2026-12-30):
-    - Rounded amounts are accepted, and the answer names the real one.
+    - Rounded amounts are accepted, and the answer names the real one. The limit is open (question 49).
     - The month in the question belongs to the purchase. Later events, such as a cashback, return or repair, are found too.
     - Code calculates, not the model. The calculation is shown, with a source for each amount.
     - If the link between two facts is unclear, Zambeel says so.
@@ -807,8 +841,7 @@ This describes the desktop app of decision 2. It is not part of the first milest
 - **Main screen:** chat first. The chat fills the window. Documents and settings sit in a sidebar. The sidebar can also open the folders of a workspace (decision 76).
 - **Style** (changed on 2026-12-31): friendly, but also executive, serious and trustworthy. In the project owner's words: "it is too purple now. Give a bit more friendly but executive look that looks serious and trustworthy." This replaces "warm and friendly, with soft colours", and the earlier approval of the colours.
 - **Theme:** light or dark follows the system, with a manual switch.
-- **Colours** (2026-12-31, reported by the UI chat): there are three colour themes, deep blue, dark green and warm copper, each in light and dark. The user switches them in the settings. In the project owner's words: "all three, switchable themes".
-  - **(proposal, from the UI chat)** Deep blue is the colour at the start.
+- **Colours** (2026-12-31, reported by the UI chat): there are three colour themes, deep blue, dark green and warm copper, each in light and dark. The user switches them in the settings. In the project owner's words: "all three, switchable themes". Deep blue is the theme at the start.
 - **UI languages:** German and English for now, with the possibility to add other languages later. German uses "du" (2026-12-31). This is separate from the answer language, which decision 24 sets.
 
 Features besides the chat:
@@ -819,7 +852,7 @@ Features besides the chat:
 - **Notification bucket:** a separate place for undecided files and pictures (decision 54). It shares one page with the inbox, in two parts (2026-12-31).
 - **Files dropped into the chat:** see decision 75.
 - **Library and Inbox:** browse the sorted files, and correct any detail that Zambeel saved. The details depend on the document, as section 5 describes. Decision 78 says how the inbox works.
-- **Settings:** choose the model and the colour theme, and control the online permission (decision 19) and the search in other workspaces (decision 76).
+- **Settings:** choose the model and the colour theme, and control the online permission (decision 19), sanitizing (decision 79) and the search in other workspaces (decision 76).
 
 ### UI track
 
@@ -834,21 +867,23 @@ Features besides the chat:
 - Node and Rust, which Tauri and Svelte need, may be installed, but only after the project owner has approved the design and has seen the exact commands. They are not installed yet, and wait for a named, approved version (decision 77).
 - `docs/CONTEXT.md` names FastAPI for the API. The choice is made at the start of UI-2, after a check of its licence and that it works offline. Every other package still needs its own approval.
 
-**State, as reported by the main chat (2026-12-31):** the clickable prototype of the design above is finished, and the project owner has seen it. It looks fine for now, but its colours change (see "Style" and "Colours" above). No features of AnythingLLM are added in UI-1. The worktree `zambeel-ui` with the branch `ui-1-design` exists, with a folder `ui/` that is not committed yet. A UI agent built the prototype. It uses plain HTML, CSS and JavaScript with invented data, needs no packages, and lives outside the repository.
+**State, as reported by the main chat (2026-12-31):** the clickable prototype of the design above is finished, and the project owner has seen it. It looks fine for now, but its colours change (see "Style" and "Colours" above). No features of AnythingLLM are added in UI-1. The worktree `zambeel-ui` with the branch `ui-1-design` exists. The prototype is in its folder `ui/`, and a first commit is offered to the project owner. A UI agent built the first version. It uses plain HTML, CSS and JavaScript with invented data, and needs no packages.
 
 **The steps:**
 
 - **UI-1: Prototype and feedback** (in progress: fine for now, but not final. The three colour themes are decided)
-  - **Status, as reported by the UI chat (2026-12-31):** reviewed, with no high, 5 medium and 13 low problems. All are fixed, but the fixes are not reviewed again. 209 click-through checks pass in Firefox. Nothing is committed.
+  - **Status, as reported by the UI chat (2026-12-31):** the second review found no high, 2 medium and 8 low problems. They are fixed or listed in the UI chat's `NOTES.md`, and the last fixes are not reviewed. 252 click-through checks pass in Firefox.
+  - **Postponed (low):** a box that the user is drawing over a picture is lost if a file finishes reading at that moment.
   - **Goal:** the project owner clicks through the prototype and says what should change.
   - **Reason:** changes are cheap before real code exists.
   - **Check:** the prototype shows the chat, a citation, the sidebar, the three colour themes in light and dark, and every answer status. The project owner's feedback is recorded here, and the design is approved.
 - **UI-2: A small local API** (not started)
   - **First:** decide about FastAPI, see above.
-  - **For workspaces (decision 76):** the API gives a refusal without any hint about other workspaces. Searching them is a separate request, and only with permission.
+  - **For workspaces (decision 76):** the API gives a refusal without any hint about other workspaces. Searching them is a separate request, and only with permission. The question to the user is the same whether or not another workspace has an answer.
+  - **Progress:** the API reports the current step (searching, writing, checking). A request can be cancelled, also the search in other workspaces.
   - **Goal:** the UI can ask a question and get the answer with its status, quotes, sources and warnings from the core.
   - **Reason:** the UI needs one clear way to talk to the core, and must not contain its rules a second time.
-  - **Check:** tests with the fake models cover every status, on Linux and Windows. A test shows that the API cannot be reached from another computer. Another test shows that a website open in the browser cannot use it. The reviewer and compliance agents have checked it.
+  - **Check:** tests with the fake models cover every status, on Linux and Windows. A test shows that the API cannot be reached from another computer. Another test shows that a website open in the browser cannot use it. Tests also cover the progress, cancelling, and a refusal without a hint about other workspaces. The reviewer and compliance agents have checked it.
 - **UI-3: The app window with the chat and sources** (not started, waits for the packaging test, decision 77)
   - **Goal:** a Tauri and Svelte app shows the chat and the sources, using the API of UI-2.
   - **Reason:** this is the first version that a person can use without the command line.

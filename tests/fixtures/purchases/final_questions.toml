@@ -1,0 +1,76 @@
+# Final questions for step 16. Not for tuning: whoever changes the code must not open this file.
+# The fields are explained in expected.toml, and the fact ids come from there.
+
+[[questions]]
+id = "purchase-final-1"
+language = "de"
+question = "Was haben mich die Drohne und die Ersatzpropeller zusammen gekostet, wenn man das Cashback abzieht?"
+expected_answer = "328,00 €: 399,00 € für die Drohne, minus 100,00 € Cashback, plus 29,00 € für die Ersatzpropeller."
+facts = ["drone-purchase", "drone-cashback", "propeller-purchase"]
+total = "328.00"
+
+[[questions]]
+id = "purchase-final-2"
+language = "en"
+question = "How much did I spend on repairs and servicing in 2026?"
+expected_answer = "€120.00: €45.00 for the technician's visit when the washing machine was repaired, plus €75.00 for the bicycle inspection. The phone repair for €140.00 was only an estimate and was not paid."
+facts = ["washing-machine-repair", "bicycle-service", "phone-estimate"]
+total = "120.00"
+partial = true
+
+[[questions]]
+id = "purchase-final-3"
+language = "de"
+question = "Was habe ich im Oktober 2025 für rund 90 Euro gekauft?"
+expected_answer = "Eine blaue Regenjacke Probekleid R1 für 89,90 €. Am 10. Oktober 2025 wurde Größe M ohne Aufpreis gegen Größe L umgetauscht."
+facts = ["jacket-purchase", "jacket-exchange"]
+shows = ["rounded"]
+
+[[questions]]
+id = "purchase-final-4"
+language = "en"
+question = "What did I buy that cost between 550 and 650 euros?"
+expected_answer = "Two purchases fit: the phone Samplecall S1 for €620.00 (5 December 2025) and the washing machine Musterwasch W7 for €588.00 including delivery (8 January 2026). The washing machine later cost another €45.00 for the technician's visit."
+facts = ["phone-purchase", "washing-machine-purchase", "washing-machine-repair"]
+shows = ["several"]
+
+[[questions]]
+id = "purchase-final-5"
+language = "en"
+question = "Which of my purchases was the cashback that I got in April 2026 for?"
+expected_answer = "That is unclear. The €20.00 is for one pair of Klangbeispiel K2 headphones bought in March 2026, but you bought two: the black ones on 3 March and the white ones on 21 March. The letter does not say which one is meant."
+facts = ["headphones-cashback", "black-headphones-purchase", "white-headphones-purchase"]
+ask = true
+
+[[questions]]
+id = "purchase-final-6"
+language = "de"
+question = "Wie viel musste ich für die neue Pumpe in der Waschmaschine bezahlen?"
+expected_answer = "Nichts. Die Pumpe hätte ohne Garantie 86,00 € gekostet, aber der Betrag wurde nicht berechnet. Bezahlt wurde nur die Anfahrt für 45,00 €."
+facts = ["washing-machine-repair"]
+
+[[questions]]
+id = "purchase-final-7"
+language = "de"
+question = "Welche Sachen habe ich zurückgegeben und dafür Geld zurückbekommen?"
+expected_answer = "Zwei Sachen: die Kaffeemaschine Samplebrew C3 (189,95 € zurück am 5. Februar 2026) und den Bürostuhl Samplesit Pro (204,00 € zurück am 23. Februar 2026)."
+facts = ["coffee-machine-return", "coffee-machine-refund", "chair-return", "chair-refund"]
+shows = ["several"]
+
+[[questions]]
+id = "purchase-final-8"
+language = "en"
+question = "What did I pay for my bike helmet?"
+facts = []
+
+[[questions]]
+id = "purchase-final-9"
+language = "de"
+question = "Welche Farbe hat mein Handy?"
+facts = []
+
+[[questions]]
+id = "purchase-final-10"
+language = "en"
+question = "When did I have the drone repaired?"
+facts = []
