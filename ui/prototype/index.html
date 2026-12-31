@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Nothing may be loaded from or sent to the network. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>Zambeel (prototype)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="texts.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="app"></div>
+  <!-- Messages for screen readers and short notes at the bottom of the window. -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>This prototype needs JavaScript.</noscript>
+</body>
+</html>

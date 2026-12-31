@@ -1,0 +1,7 @@
+/* Only for compare.html. Each frame is drawn large and then made smaller. */
+body { margin: 1.5rem; background: #8d9196; color: #101214; font-family: system-ui, sans-serif; }
+h1 { font-size: 1.3rem; }
+main { display: grid; grid-template-columns: repeat(3, 600px); gap: 1.2rem; }
+figure { width: 600px; height: 475px; margin: 0; overflow: hidden; }
+figcaption { height: 25px; font-weight: 700; }
+iframe { width: 1200px; height: 900px; border: 0; transform: scale(.5); transform-origin: 0 0; }
