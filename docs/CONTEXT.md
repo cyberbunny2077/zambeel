@@ -71,18 +71,26 @@ This rule resolves the tension between using the model's knowledge and refusing 
 
 ## 5. The portable knowledge wallet
 
-The defining artifact of the project is the Zambeel file. It packages one person's extracted knowledge, vector embeddings, document metadata and entity records into a single self-contained file.
+The wallet is everything Zambeel has learned about one person: the extracted knowledge, the text passages that prove it, and the details of the documents. Since 31 December 2026, it no longer has to be one single file. Instead, Zambeel makes three promises:
+
+1. **Move:** everything can be moved to another computer, also between Windows, Linux and Mac.
+2. **Back up:** backup and restore take one click.
+3. **Export:** the knowledge can be exported in an open format, so nobody is locked in.
+
+### Connected facts
+
+Zambeel stores people, things and events, and how they are connected, with a source for each fact. For example, it connects a drone with its purchase and its later cashback. This is where Zambeel aims to be better than apps that only search for similar text and answer from it.
 
 ### Defining properties
 
 - **It does not need the original files.** The wallet holds the extracted knowledge plus the text passages needed to cite it. Once a document has been learned, the original file is optional. This is similar to a crypto wallet: it holds proof of value, not the coins themselves.
 - **Knowledge outlives the source file.** Deleting or losing a source document does not delete what Zambeel learned. The knowledge persists until it is updated or deliberately removed.
-- **It is portable and pluggable.** A compatible system that receives a Zambeel file inherits the user's personal context without needing access to the original documents.
+- **It is portable and pluggable.** A compatible system that receives the exported knowledge inherits the user's personal context without needing access to the original documents.
 
 ### Technical requirements that follow from these properties
 
 - **Embedding model provenance.** Vectors produced by one embedding model are meaningless to another. The wallet must record which embedding model, and which version, produced its vectors. A receiving system must either use the same model or re-embed the stored text passages. This is why the wallet stores text passages alongside vectors, not vectors alone.
-- **Versioned schema.** The file format carries a schema version, so wallets created by older versions stay readable.
+- **Versioned schema.** The stored data, backups and exports carry a schema version, so those created by older versions stay readable.
 - **Privacy and security.** The wallet contains personal information extracted from sensitive documents, so it is as sensitive as the documents themselves. It should be encrypted at rest.
 - **Deliberate forgetting.** Because knowledge outlives files, the user must be able to delete individual facts or entire documents from the wallet explicitly.
 
@@ -103,7 +111,7 @@ The underlying principle is that facts are never overwritten. Each update is app
 2. **Classification and organisation.** Each document is classified by type, for example contract, invoice, policy or transcript, and filed into folders by type and date automatically.
 3. **Embedding and indexing.** An embedding model converts each chunk into a dense vector. The vectors are stored in a vector database together with metadata: source filename, document type, exact passage, character offset, page number for PDFs, and section heading where available.
 4. **RAG (Retrieval-Augmented Generation).** A natural-language question is embedded, and the most semantically similar chunks are retrieved. The question and the retrieved chunks go to the language model, which answers according to the rule in section 4: it cites the source passage for personal facts and declines when the documents do not contain the answer.
-5. **The Zambeel file.** Everything learned is packaged into the portable wallet described in section 5.
+5. **The wallet.** Everything learned is stored in the portable wallet described in section 5, where facts are connected and keep their sources.
 
 **Offline-first, cloud-optional.** Everything runs on the user's own machine by default, with no cloud API (Application Programming Interface), no internet connection and no data leaving the device. Cloud services can be connected only when the user explicitly grants permission.
 
@@ -117,7 +125,9 @@ The full concept is modular and grows in stages:
 - **Stage 2, images:** object identification, scene tagging, and album organisation, with slow inference running in the background.
 - **Audio and video import (after images, no stage number yet):** import of existing audio and video files as a source of knowledge, separate from the voice notes in Stage 3.
 - **Stage 3, voice:** voice notes and spoken corrections that update existing records hands-free.
-- **Stage 4, persistent event-based knowledge:** structured facts and events that exist independently of source files, entity resolution across documents (for example linking a purchase to its warranty, its support emails and its accessories), derived values, and the complete portable wallet.
+- **Stage 4, persistent event-based knowledge:** structured facts and events that exist independently of source files, entity resolution across documents (for example linking a purchase to its warranty, its support emails and its accessories), derived values, and the three promises of section 5.
+
+Since 31 December 2026, a small first version of stage 4, for purchases only, comes before stages 2 and 3. Connected facts lead, and organising files comes later and uses them.
 
 Target deployment surfaces, each retaining its processing state so that work is never duplicated:
 
@@ -140,10 +150,13 @@ New extensions implement a plugin interface and do not require changes to existi
 
 **Decided:**
 
-- **Order:** the Python core is built first, and the UI (User Interface) later.
-- **Later UI:** a Tauri 2 desktop app with a Svelte and TypeScript frontend. The Python core runs locally beside it. A CLI (Command-Line Interface) exists from the start, for testing.
+- **Audience:** Zambeel is built for the public. Choices must consider other people's computers, including weak ones without a graphics card, and an easy installation.
+- **Connected facts:** Zambeel stores people, things and events, and how they are connected, with a source for each fact (section 5).
+- **Portability:** the three promises in section 5, instead of one single file.
+- **Order:** the Python core was built first. Work on the UI (User Interface) runs in parallel since 31 December 2026.
+- **Later UI:** a Tauri 2 desktop app with a Svelte and TypeScript frontend. The interface and features should be similar to AnythingLLM: chat, sidebar and a guided first setup. The Python core runs locally beside it. A CLI (Command-Line Interface) exists from the start, for testing.
 - **Platforms:** Linux and Windows first, Mac later. Mobile is possible later.
-- **Storage:** SQLite with the sqlite-vec extension, behind a swappable interface. It needs no server and no Docker, keeps everything in one file, and is close to the future wallet. It replaces Qdrant.
+- **Storage:** SQLite with the sqlite-vec extension, behind a swappable interface. It needs no server and no Docker. It replaces Qdrant. The stack stays the same until tests give a reason to change it.
 
 **Current starting point, confirmed on 2026-12-22 in `docs/PLAN.md`:**
 
@@ -155,7 +168,9 @@ New extensions implement a plugin interface and do not require changes to existi
 
 ## 9. Technology stack (reviewed December 2026)
 
-The target hardware is a consumer laptop with an RTX 4070 laptop GPU (Graphics Processing Unit) that has 8 GB (gigabytes) of VRAM (Video Random Access Memory). Every choice below fits that budget, and all components run locally.
+Zambeel is built for the public. The target is that a minimal version runs on a computer with 8 GB (gigabytes) of memory and no graphics card, and in the long run on a phone. The standard language model below is too large for it. In a first test, the smaller `qwen3.5:4b` gave the expected kind of result for 20 of 26 practice questions, and the standard model for 25. Without a graphics card, it needed almost a minute per question. It has not been tested on a computer with 8 GB.
+
+So far, every choice below was made and measured on one laptop, with an RTX 4070 laptop GPU (Graphics Processing Unit) that has 8 GB of VRAM (Video Random Access Memory). All components run locally.
 
 | Component | Choice | Notes |
 |---|---|---|
@@ -167,8 +182,8 @@ The target hardware is a consumer laptop with an RTX 4070 laptop GPU (Graphics P
 | Document parsing | pypdfium2 for PDF, python-docx for DOCX | Chosen in step 5 of `docs/PLAN.md` (decision 27), because both reproduced the test documents exactly and in order. Docling keeps PDF table columns, but it mixed up clauses and misplaced tables. |
 | OCR (later milestone) | PaddleOCR-VL-1.6 (0.9 billion parameters) or Docling's built-in OCR, with Tesseract 5 and OCRmyPDF as a CPU (Central Processing Unit) baseline | Published OCR benchmarks cover only Chinese and English. Test German scans before choosing. |
 | Classification (later milestone) | The language model of the active profile | No separate model is needed. |
-| Storage | SQLite with sqlite-vec | One file, no server. sqlite-vec is still before version 1, so pin its version and keep it behind an interface. |
-| Wallet format | Open decision (section 12) | |
+| Storage | SQLite with sqlite-vec | No server. sqlite-vec is still before version 1, so pin its version and keep it behind an interface. |
+| Backup and export formats | Open decision | Section 5 describes the three promises they must keep. |
 | API layer | FastAPI | Added when the desktop app needs it. The CLI calls the core directly. |
 | Interface | CLI first, Tauri 2 desktop app later | See section 8. |
 | Python tooling | uv | Already the project standard |
@@ -214,8 +229,8 @@ Importing documents and searching them works on the command line. Written answer
 ## 12. Open product decisions
 
 1. **Language model.** `qwen3.5:9b` is the confirmed starting choice. `gemma4:e4b` and `granite4.1:8b` are the alternatives, each with its uncensored counterpart where one exists. Test it on invented German and English documents.
-2. **Wallet container format.** A single SQLite file is the natural candidate now that storage uses SQLite. Encryption, schema versioning and export are still open.
-3. **What follows the first milestone.** The candidates are OCR, automatic classification and folder organisation, and the portable wallet.
+2. **Backup and export formats.** One single file is no longer needed (section 5). The stored data and backups will be encrypted. How, and in which open format the knowledge is exported, is still open.
+3. **Weak computers.** Which smaller language model is good enough for 8 GB of memory without a graphics card? What follows the first milestone is decided: connected facts, starting with purchases.
 
 ---
 
