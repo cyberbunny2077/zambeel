@@ -24,7 +24,7 @@ Your life is scattered across documents, photos, videos, recordings, emails and 
 - **Always with its source:** the passage, the photo or the moment in the video behind each answer.
 - **No guessing:** if Zambeel doesn't have the answer, it says so.
 - **English and German:** for your questions and your content.
-- **Portable:** your knowledge lives in one file that you can take with you.
+- **Portable:** move everything to another computer, back it up with one click, and export your knowledge in an open format.
 
 ## Technology
 
