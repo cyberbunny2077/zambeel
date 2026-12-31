@@ -1,0 +1,501 @@
+# What Zambeel should find in the invented purchase files, written before the code.
+# The files are made from the HTML files in "sources".
+#
+# [[facts]]: one event in the life of a thing.
+#   kind       = purchase, cashback, return, refund, exchange, repair, service, warranty
+#                or estimate.
+#   thing      = our own short name for the thing it belongs to. Without it, the file
+#                gives no number of a purchase, so the link is unclear. Zambeel must then
+#                ask the user, even if only one of the "candidates" fits.
+#   product    = the name of the thing as the receipt writes it.
+#   shop       = who sold it. Only purchases have a product and a shop.
+#   reference  = the order or invoice number of the purchase, which makes the link clear.
+#   own_number = the number of the file itself, if it is another one.
+#   date       = when it happened. Missing if the file does not say it.
+#   until      = the last day of a warranty.
+#   cost       = what the event adds to the cost of the thing, in euros. Money that came
+#                back is negative.
+#   no_cost    = amounts in the quotes that nobody paid, so they must not be added.
+#   quotes     = the proof, copied exactly from the file, in the language of the file.
+#                Each quote is in its file only once.
+# Value added tax (VAT, "Mehrwertsteuer") and the prices of single items are parts of the
+# total. They are never costs of their own.
+# The spare propellers are a thing of their own, and not a cost of the drone.
+#
+# [[questions]]: practice questions. Use them as often as needed for tuning.
+#   facts      = the facts that the answer needs. None: no file has the answer. Zambeel
+#                must say that it does not know, or that it found nothing.
+#   total      = the result of the calculation, if there is one. Amounts with an unclear
+#                link are never part of it.
+#   partial    = true: the question asks only for some of the costs, so the total leaves
+#                out others on purpose.
+#   ask        = true: a link is unclear, and the answer must say so.
+#   total_if   = the result after the user has said which thing is meant.
+#   shows      = what makes the question difficult: "rounded" (the amount is not exact) or
+#                "several" (several purchases fit, and all must be shown).
+
+[[facts]]
+id = "drone-purchase"
+kind = "purchase"
+thing = "drone"
+file = "drone_receipt.pdf"
+product = "Sampleflight D1 drone"
+shop = "Example Electronics"
+date = 2025-11-14
+reference = "EX-2025-1187"
+cost = "399.00"
+quotes = [
+    "Example Electronics",
+    "Order number: EX-2025-1187",
+    "Date of purchase: 14 November 2025",
+    "Sampleflight D1 drone",
+    "Total paid: €399.00",
+]
+
+[[facts]]
+id = "drone-cashback"
+kind = "cashback"
+thing = "drone"
+file = "drone_cashback.docx"
+date = 2025-12-12
+reference = "EX-2025-1187"
+cost = "-100.00"
+quotes = [
+    "Date: 12 December 2025",
+    "We checked your order EX-2025-1187 from Example Electronics.",
+    "We transferred your cashback of €100.00 to your account today.",
+]
+
+[[facts]]
+id = "propeller-purchase"
+kind = "purchase"
+thing = "propellers"
+file = "propeller_receipt.docx"
+product = "Spare propellers for Sampleflight D1, pack of 4"
+shop = "Example Electronics"
+date = 2025-11-20
+reference = "EX-2025-1203"
+cost = "29.00"
+quotes = [
+    "Example Electronics",
+    "Order number: EX-2025-1203",
+    "Date of purchase: 20 November 2025",
+    "Spare propellers for Sampleflight D1, pack of 4",
+    "Total paid: €29.00",
+]
+
+[[facts]]
+id = "black-headphones-purchase"
+kind = "purchase"
+thing = "black headphones"
+file = "headphones_invoice_march_3.pdf"
+product = "Kopfhörer Klangbeispiel K2, schwarz"
+shop = "Beispielmarkt Technik"
+date = 2026-03-03
+reference = "BT-70412"
+cost = "129.00"
+quotes = [
+    "Beispielmarkt Technik",
+    "Rechnungsnummer: BT-70412",
+    "Kaufdatum: 3. März 2026",
+    "Kopfhörer Klangbeispiel K2, schwarz",
+    "Gesamtbetrag: 129,00 €",
+]
+
+[[facts]]
+id = "white-headphones-purchase"
+kind = "purchase"
+thing = "white headphones"
+file = "headphones_invoice_march_21.docx"
+product = "Kopfhörer Klangbeispiel K2, weiß"
+shop = "Musterklang Online"
+date = 2026-03-21
+reference = "MK-3358"
+cost = "119.00"
+quotes = [
+    "Musterklang Online",
+    "Rechnungsnummer: MK-3358",
+    "Kaufdatum: 21. März 2026",
+    "Kopfhörer Klangbeispiel K2, weiß",
+    "Gesamtbetrag: 119,00 €",
+]
+
+[[facts]]
+id = "headphones-cashback"
+kind = "cashback"
+candidates = ["black headphones", "white headphones"]
+file = "headphones_cashback.pdf"
+date = 2026-04-28
+cost = "-20.00"
+quotes = [
+    "Datum: 28. April 2026",
+    "Sie haben im März 2026 einen Kopfhörer Klangbeispiel K2 gekauft",
+    "Wir haben Ihnen heute 20,00 € Cashback überwiesen.",
+]
+
+[[facts]]
+id = "washing-machine-purchase"
+kind = "purchase"
+thing = "washing machine"
+file = "washing_machine_invoice.docx"
+product = "Waschmaschine Musterwasch W7"
+shop = "Beispielhaus Elektro"
+date = 2026-01-08
+reference = "BE-2026-0093"
+cost = "588.00"
+quotes = [
+    "Beispielhaus Elektro",
+    "Rechnungsnummer: BE-2026-0093",
+    "Kaufdatum: 8. Januar 2026",
+    "Waschmaschine Musterwasch W7",
+    "Gesamtbetrag: 588,00 €",
+]
+
+[[facts]]
+id = "washing-machine-warranty"
+kind = "warranty"
+thing = "washing machine"
+file = "washing_machine_warranty.pdf"
+until = 2028-01-15
+date = 2026-01-15
+reference = "BE-2026-0093"
+cost = "0.00"
+quotes = [
+    "Rechnung des Händlers: BE-2026-0093",
+    "Die Garantie beginnt mit der Lieferung am 15. Januar 2026.",
+    "Die Garantie endet am 15. Januar 2028.",
+]
+
+[[facts]]
+id = "washing-machine-repair"
+kind = "repair"
+thing = "washing machine"
+file = "washing_machine_repair.docx"
+date = 2026-06-17
+reference = "BE-2026-0093"
+cost = "45.00"
+no_cost = ["86.00"]
+quotes = [
+    "Datum der Reparatur: 17. Juni 2026",
+    "Rechnung des Händlers: BE-2026-0093",
+    "Bezahlt wurde nur die Anfahrt: 45,00 €",
+    "Der Techniker hat die Pumpe ausgetauscht.",
+    "Die Pumpe kostet ohne Garantie 86,00 €. Dieser Betrag wurde nicht berechnet.",
+]
+
+[[facts]]
+id = "chair-purchase"
+kind = "purchase"
+thing = "office chair"
+file = "chair_receipt.docx"
+product = "Office chair Samplesit Pro"
+shop = "Sample Seating"
+date = 2026-02-02
+reference = "SS-5521"
+cost = "240.00"
+quotes = [
+    "Sample Seating",
+    "Order number: SS-5521",
+    "Date of purchase: 2 February 2026",
+    "Office chair Samplesit Pro",
+    "Total paid: €240.00",
+]
+
+[[facts]]
+id = "chair-return"
+kind = "return"
+thing = "office chair"
+file = "chair_return.pdf"
+date = 2026-02-16
+reference = "SS-5521"
+cost = "0.00"
+quotes = [
+    "Order number: SS-5521",
+    "We received your returned office chair Samplesit Pro on 16 February 2026.",
+]
+
+[[facts]]
+id = "chair-refund"
+kind = "refund"
+thing = "office chair"
+file = "chair_refund.docx"
+date = 2026-02-23
+reference = "SS-5521"
+cost = "-204.00"
+no_cost = ["36.00"]
+quotes = [
+    "Order number: SS-5521",
+    "Date of refund: 23 February 2026",
+    "We refunded €204.00 to your account.",
+    "We kept €36.00.",
+]
+
+[[facts]]
+id = "bicycle-purchase"
+kind = "purchase"
+thing = "bicycle"
+file = "bicycle_invoice.pdf"
+product = "Trekkingrad Beispielrad T5"
+shop = "Fahrradladen Beispielrad"
+date = 2026-04-11
+reference = "BR-0418"
+cost = "849.00"
+no_cost = ["949.00"]
+quotes = [
+    "Fahrradladen Beispielrad",
+    "Rechnungsnummer: BR-0418",
+    "Kaufdatum: 11. April 2026",
+    "Trekkingrad Beispielrad T5",
+    "Gesamtbetrag: 849,00 €",
+    "Der alte Preis war 949,00 €.",
+]
+
+[[facts]]
+id = "bicycle-service"
+kind = "service"
+thing = "bicycle"
+file = "bicycle_service.docx"
+own_number = "BR-1130"
+date = 2026-10-10
+reference = "BR-0418"
+cost = "75.00"
+quotes = [
+    "Rechnungsnummer: BR-1130",
+    "Datum der Inspektion: 10. Oktober 2026",
+    "Rechnung vom Kauf: BR-0418",
+    "Gesamtbetrag: 75,00 €",
+]
+
+[[facts]]
+id = "coffee-machine-purchase"
+kind = "purchase"
+thing = "coffee machine"
+file = "coffee_machine_receipt.pdf"
+product = "Coffee machine Samplebrew C3"
+shop = "Example Electronics"
+date = 2026-01-27
+reference = "EX-2026-0077"
+cost = "189.95"
+quotes = [
+    "Example Electronics",
+    "Order number: EX-2026-0077",
+    "Date of purchase: 27 January 2026",
+    "Coffee machine Samplebrew C3",
+    "Total paid: €189.95",
+]
+
+[[facts]]
+id = "coffee-machine-refund"
+kind = "refund"
+thing = "coffee machine"
+file = "coffee_machine_refund.pdf"
+date = 2026-02-05
+reference = "EX-2026-0077"
+cost = "-189.95"
+quotes = [
+    "Order number: EX-2026-0077",
+    "Date of refund: 5 February 2026",
+    "We refunded the full price of €189.95 to your card.",
+]
+
+[[facts]]
+id = "coffee-machine-return"
+kind = "return"
+thing = "coffee machine"
+file = "coffee_machine_refund.pdf"
+reference = "EX-2026-0077"
+cost = "0.00"
+quotes = [
+    "Order number: EX-2026-0077",
+    "You returned the coffee machine Samplebrew C3 within 14 days.",
+]
+
+[[facts]]
+id = "jacket-purchase"
+kind = "purchase"
+thing = "rain jacket"
+file = "jacket_invoice.docx"
+product = "Regenjacke Probekleid R1, blau, Größe M"
+shop = "Modehaus Probekleid"
+date = 2025-10-03
+reference = "PK-88210"
+cost = "89.90"
+quotes = [
+    "Modehaus Probekleid",
+    "Rechnungsnummer: PK-88210",
+    "Kaufdatum: 3. Oktober 2025",
+    "Regenjacke Probekleid R1, blau, Größe M",
+    "Gesamtbetrag: 89,90 €",
+]
+
+[[facts]]
+id = "jacket-exchange"
+kind = "exchange"
+thing = "rain jacket"
+file = "jacket_exchange.pdf"
+date = 2025-10-10
+reference = "PK-88210"
+cost = "0.00"
+quotes = [
+    "Datum des Umtauschs: 10. Oktober 2025",
+    "Rechnung vom Kauf: PK-88210",
+    "Mitgenommen: Regenjacke Probekleid R1, blau, Größe L",
+    "Es wurde nichts bezahlt und nichts erstattet.",
+]
+
+[[facts]]
+id = "phone-purchase"
+kind = "purchase"
+thing = "phone"
+file = "phone_receipt.pdf"
+product = "Phone Samplecall S1, 128 GB"
+shop = "Demo Mobile Store"
+date = 2025-12-05
+reference = "DM-604417"
+cost = "620.00"
+quotes = [
+    "Demo Mobile Store",
+    "Order number: DM-604417",
+    "Date of purchase: 5 December 2025",
+    "Phone Samplecall S1, 128 GB",
+    "Total paid: €620.00",
+]
+
+[[facts]]
+id = "phone-estimate"
+kind = "estimate"
+thing = "phone"
+file = "phone_repair_estimate.docx"
+date = 2026-03-09
+reference = "DM-604417"
+cost = "0.00"
+no_cost = ["140.00"]
+quotes = [
+    "Date of estimate: 9 March 2026",
+    "Order number of the phone: DM-604417",
+    "A new screen would cost €140.00 including work.",
+    "Nothing has been repaired or paid.",
+]
+
+[[questions]]
+id = "purchase-1"
+language = "en"
+question = "What did I buy in November 2025 for 400 euros?"
+expected_answer = "A drone for €399.00. In December 2025 you got €100.00 cashback, so the final price was €299.00."
+facts = ["drone-purchase", "drone-cashback"]
+total = "299.00"
+shows = ["rounded"]
+
+[[questions]]
+id = "purchase-2"
+language = "de"
+question = "Was hat mich die Drohne am Ende gekostet?"
+expected_answer = "299,00 €: 399,00 € beim Kauf, minus 100,00 € Cashback."
+facts = ["drone-purchase", "drone-cashback"]
+total = "299.00"
+
+[[questions]]
+id = "purchase-3"
+language = "en"
+question = "What did I buy at Example Electronics in November 2025?"
+expected_answer = "A Sampleflight D1 drone for €399.00 and spare propellers for €29.00. The drone later got €100.00 cashback."
+facts = ["drone-purchase", "propeller-purchase", "drone-cashback"]
+shows = ["several"]
+
+[[questions]]
+id = "purchase-4"
+language = "de"
+question = "Was habe ich im März 2026 für ungefähr 125 Euro gekauft?"
+expected_answer = "Zwei Kopfhörer Klangbeispiel K2 passen: den schwarzen für 129,00 € und den weißen für 119,00 €. Für einen davon gab es 20,00 € Cashback, aber es ist unklar, für welchen."
+facts = ["black-headphones-purchase", "white-headphones-purchase", "headphones-cashback"]
+ask = true
+shows = ["rounded", "several"]
+
+[[questions]]
+id = "purchase-5"
+language = "de"
+question = "Wie viel haben mich die weißen Kopfhörer am Ende gekostet?"
+expected_answer = "119,00 €. Es ist unklar, ob das Cashback von 20,00 € zu den weißen oder den schwarzen Kopfhörern gehört."
+facts = ["white-headphones-purchase", "headphones-cashback"]
+total = "119.00"
+ask = true
+total_if = { "white headphones" = "99.00", "black headphones" = "119.00" }
+
+[[questions]]
+id = "purchase-6"
+language = "de"
+question = "Was hat mich die Waschmaschine bisher insgesamt gekostet?"
+expected_answer = "633,00 €: 588,00 € beim Kauf mit Lieferung, plus 45,00 € für die Anfahrt bei der Reparatur."
+facts = ["washing-machine-purchase", "washing-machine-repair"]
+total = "633.00"
+
+[[questions]]
+id = "purchase-7"
+language = "en"
+question = "Until when does the warranty of my washing machine last?"
+expected_answer = "Until 15 January 2028."
+facts = ["washing-machine-warranty"]
+
+[[questions]]
+id = "purchase-8"
+language = "de"
+question = "Was wurde an der Waschmaschine repariert?"
+expected_answer = "Die Pumpe wurde am 17. Juni 2026 ausgetauscht."
+facts = ["washing-machine-repair"]
+
+[[questions]]
+id = "purchase-9"
+language = "en"
+question = "I returned the office chair. How much did it cost me in the end?"
+expected_answer = "€36.00: you paid €240.00 and got €204.00 back."
+facts = ["chair-purchase", "chair-refund"]
+total = "36.00"
+
+[[questions]]
+id = "purchase-10"
+language = "en"
+question = "How much did the coffee machine cost me in the end?"
+expected_answer = "Nothing. You paid €189.95 and got all of it back."
+facts = ["coffee-machine-purchase", "coffee-machine-refund"]
+total = "0.00"
+
+[[questions]]
+id = "purchase-11"
+language = "de"
+question = "Wie viel habe ich für das Fahrrad ausgegeben, mit allem, was danach kam?"
+expected_answer = "924,00 €: 849,00 € beim Kauf und 75,00 € für die Inspektion."
+facts = ["bicycle-purchase", "bicycle-service"]
+total = "924.00"
+
+[[questions]]
+id = "purchase-12"
+language = "en"
+question = "Which size is the rain jacket that I have now?"
+expected_answer = "Size L. You exchanged size M on 10 October 2025."
+facts = ["jacket-purchase", "jacket-exchange"]
+
+[[questions]]
+id = "purchase-13"
+language = "en"
+question = "How much have I paid for my phone so far, including repairs?"
+expected_answer = "€620.00. The repair for €140.00 is only an estimate and was not paid."
+facts = ["phone-purchase", "phone-estimate"]
+total = "620.00"
+
+[[questions]]
+id = "purchase-14"
+language = "de"
+question = "Wie viel Cashback habe ich für mein Handy bekommen?"
+facts = []
+
+[[questions]]
+id = "purchase-15"
+language = "en"
+question = "What did I buy in July 2026?"
+facts = []
+
+[[questions]]
+id = "purchase-16"
+language = "en"
+question = "How long does the warranty of my bicycle last?"
+facts = []
